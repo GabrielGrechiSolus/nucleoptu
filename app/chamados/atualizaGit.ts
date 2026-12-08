@@ -2,6 +2,7 @@
 
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { invalidaChamados, lerChamados } from './chamadosDados';
+import { contextoMudou } from './contextoMudou';
 import { auth, db } from '../../firebase';
 import { agrupaPorChamado, montaContextoDePrs, type PrevisoesPorPr, type PrGithub, type RevisoesPorPr, type UsuarioGithub } from './github';
 import type { Chamado } from './parse';
@@ -75,6 +76,7 @@ export async function consultaRevisoes(prs: { repo: string; numero: number }[]):
 export interface ResumoGeracao {
   criados: number;
   atualizados: number;
+  inalterados: number;
   comRevision: number;
   semChamado: number;
   aviso: string;
@@ -97,15 +99,16 @@ export async function geraContextosDoGit(dados: DadosGit, onStatus: (texto: stri
     aviso = r.aviso;
   }
   const itens = [...grupos].map(([numero, prs]) => montaContextoDePrs(numero, prs, dados.usuario, existentes.get(numero.replace('.', '')) ?? null, hoje, revisoes, previsoes));
-  for (let i = 0; i < itens.length; i += 20) {
+  const alterados = itens.filter((i) => contextoMudou(existentes.get(i.chamado.id), i.chamado));
+  for (let i = 0; i < alterados.length; i += 20) {
     const lote = writeBatch(db);
-    for (const { chamado } of itens.slice(i, i + 20)) lote.set(doc(db, 'chamados', chamado.id), { ...chamado, importadoEm: serverTimestamp(), importadoPor: por, origem: 'github' });
+    for (const { chamado } of alterados.slice(i, i + 20)) lote.set(doc(db, 'chamados', chamado.id), { ...chamado, importadoEm: serverTimestamp(), importadoPor: por, origem: 'github' });
     await lote.commit();
     invalidaChamados();
   }
-  const criados = itens.filter((i) => i.novo).length;
-  return { criados, atualizados: itens.length - criados, comRevision: itens.filter((i) => i.chamado.revision).length, semChamado: semChamado.length, aviso };
+  const criados = alterados.filter((i) => i.novo).length;
+  return { criados, atualizados: alterados.length - criados, inalterados: itens.length - alterados.length, comRevision: itens.filter((i) => i.chamado.revision).length, semChamado: semChamado.length, aviso };
 }
 
 export const textoDoResumo = (r: ResumoGeracao) =>
-  `${r.criados} contexto(s) criado(s) e ${r.atualizados} atualizado(s); ${r.comRevision} com revision.${r.semChamado ? ` ${r.semChamado} PR(s) sem número de chamado no título foram ignorados.` : ''}${r.aviso ? ` Revisions não consultadas: ${r.aviso} (as revisions existentes foram mantidas).` : ''}`;
+  `${r.criados} contexto(s) criado(s), ${r.atualizados} atualizado(s) e ${r.inalterados} sem mudança; ${r.comRevision} com revision.${r.semChamado ? ` ${r.semChamado} PR(s) sem número de chamado no título foram ignorados.` : ''}${r.aviso ? ` Revisions não consultadas: ${r.aviso} (as revisions existentes foram mantidas).` : ''}`;

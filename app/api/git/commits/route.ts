@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { permite } from '../../_limite';
-import { ErroGithub, dadosDoPerfil, githubGet, githubToken, verificaFirebase } from '../../_servidor';
+import { ErroGithub, dadosDoPerfil, githubGet, githubToken, motivoDoPerfil, verificaFirebase } from '../../_servidor';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,12 +20,13 @@ export async function GET(req: Request) {
   if (!acesso.ok) return NextResponse.json({ erro: acesso.motivo }, { status: 401 });
   if (!permite(`commits:${acesso.uid}`, 30, 60_000)) return NextResponse.json({ erro: 'Muitas consultas seguidas. Aguarde um minuto.' }, { status: 429 });
 
-  const perfil = await dadosDoPerfil(acesso.uid ?? '', acesso.token ?? '');
-  if (!perfil.ok) return NextResponse.json({ erro: perfil.status ? `Não foi possível ler seu perfil no Firestore (HTTP ${perfil.status}).` : 'Não foi possível ler seu perfil no Firestore; verifique a credencial de serviço Firebase do servidor.' }, { status: 503 });
+  let perfil = await dadosDoPerfil(acesso.uid ?? '', acesso.token ?? '');
+  if (!perfil.ok) return NextResponse.json({ erro: motivoDoPerfil(perfil.status) }, { status: 503 });
   if (perfil.tipo === 'sustentacao') return NextResponse.json({ erro: 'O perfil Sustentação não tem acesso ao Git.' }, { status: 403 });
 
   const login = (new URL(req.url).searchParams.get('login') ?? '').trim().replace(/^@/, '');
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) return NextResponse.json({ erro: 'Informe um usuário do GitHub válido.' }, { status: 400 });
+  if (perfil.gitUser.toLowerCase() !== login.toLowerCase()) perfil = await dadosDoPerfil(acesso.uid ?? '', acesso.token ?? '', true);
   if (!perfil.gitUser || perfil.gitUser.toLowerCase() !== login.toLowerCase()) return NextResponse.json({ erro: 'O usuário consultado não corresponde ao Git vinculado ao seu perfil.' }, { status: 403 });
 
   const token = await githubToken();

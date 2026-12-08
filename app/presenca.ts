@@ -1,0 +1,2 @@
+export const INTERVALO_PRESENCA_MS = 120_000;
+export const PRESENCA_VALIDA_MS = 5 * 60_000;

@@ -1,5 +1,6 @@
 'use client';
 
+import { gitEmPausa, registraRespostaGit } from '../chamados/pausaGit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePessoa } from '../components/usePessoa';
 import { tokenDoLogin } from '../chamados/atualizaGit';
@@ -21,7 +22,9 @@ export function useNotificacoesPessoais() {
     try {
       if (pessoa.gitUser && !pessoa.semGit) {
         const token = await tokenDoLogin();
+        if (gitEmPausa()) return;
         const r = await fetch(`/api/git/mergeados?login=${encodeURIComponent(pessoa.gitUser)}&dias=14`, { headers: { Authorization: `Bearer ${token}` } });
+        registraRespostaGit(r.status);
         if (r.ok) {
           const dados = await r.json() as { prs?: PrMergeado[] };
           let lidos: string[] = [];

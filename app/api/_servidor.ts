@@ -39,7 +39,32 @@ export async function tipoDePerfil(uid: string, idToken: string): Promise<{ ok: 
   return { ok: perfil.ok, tipo: perfil.tipo, ...(perfil.status ? { status: perfil.status } : {}) };
 }
 
-async function lerPerfil(uid: string, idToken: string): Promise<{ ok: boolean; tipo: string; gitUser: string; nome: string; status?: number }> {
+type Perfil = { ok: boolean; tipo: string; gitUser: string; nome: string; status?: number };
+
+const PERFIL_VALIDO_MS = 5 * 60_000;
+const PERFIL_RESERVA_MS = 6 * 60 * 60_000;
+const perfis = new Map<string, { em: number; perfil: Perfil }>();
+
+export const motivoDoPerfil = (status?: number) =>
+  status === 429
+    ? 'O limite diário do banco de dados foi atingido. As consultas voltam quando a cota for renovada.'
+    : status
+      ? `Não foi possível ler seu perfil no Firestore (HTTP ${status}).`
+      : 'Não foi possível ler seu perfil no Firestore; verifique a credencial de serviço Firebase do servidor.';
+
+// Reaproveita o perfil por alguns minutos; se o banco recusar, usa o último lido por esta instância.
+async function lerPerfil(uid: string, idToken: string, atualizar = false): Promise<Perfil> {
+  const guardado = perfis.get(uid);
+  if (!atualizar && guardado && Date.now() - guardado.em < PERFIL_VALIDO_MS) return guardado.perfil;
+  const lido = await consultaPerfil(uid, idToken);
+  if (lido.ok) {
+    perfis.set(uid, { em: Date.now(), perfil: lido });
+    return lido;
+  }
+  return guardado && Date.now() - guardado.em < PERFIL_RESERVA_MS ? guardado.perfil : lido;
+}
+
+async function consultaPerfil(uid: string, idToken: string): Promise<Perfil> {
   if (!uid) return { ok: false, tipo: '', gitUser: '', nome: '', status: 0 };
   // Sem o pacote firebase-admin: na Vercel ele não carrega e derruba a rota com 500 sem corpo. A leitura usa o Firestore por REST.
   try {
@@ -51,6 +76,7 @@ async function lerPerfil(uid: string, idToken: string): Promise<{ ok: boolean; t
     }
   } catch (e) {
     console.error('[perfil] Falha na leitura de profiles/{uid} com a chave de serviço:', e);
+    if (/RESOURCE_EXHAUSTED|429/.test(String((e as { code?: unknown }).code ?? ''))) return { ok: false, tipo: '', gitUser: '', nome: '', status: 429 };
   }
   const projeto = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   if (!projeto) return { ok: false, tipo: '', gitUser: '', nome: '', status: 0 };
@@ -95,15 +121,15 @@ export async function exigeGit(req: Request): Promise<AcessoGit> {
   if (!login.ok) return { ok: false, status: 401, erro: login.motivo ?? 'Entre no sistema.' };
   // Perfil Sustentação não tem acesso ao Git. Sem conseguir confirmar o perfil, nega (fail closed).
   const perfil = await tipoDePerfil(login.uid ?? '', login.token ?? '');
-  if (!perfil.ok) return { ok: false, status: 503, erro: perfil.status ? `Não foi possível confirmar o seu perfil no Firestore (HTTP ${perfil.status}). Tente novamente.` : 'Não foi possível confirmar o seu perfil no Firestore. Confira a configuração do projeto e tente novamente.' };
+  if (!perfil.ok) return { ok: false, status: 503, erro: perfil.status === 429 ? motivoDoPerfil(429) : perfil.status ? `Não foi possível confirmar o seu perfil no Firestore (HTTP ${perfil.status}). Tente novamente.` : 'Não foi possível confirmar o seu perfil no Firestore. Confira a configuração do projeto e tente novamente.' };
   if (perfil.tipo === 'sustentacao') return { ok: false, status: 403, erro: 'O perfil Sustentação não tem acesso ao Git.' };
   const token = await githubToken();
   if (!token) return { ok: false, status: 503, erro: 'O servidor não tem acesso ao GitHub. Configure GITHUB_TOKEN no .env.local ou entre com `gh auth login` na máquina do servidor.' };
   return { ok: true, token, email: login.email ?? '' };
 }
 
-export async function dadosDoPerfil(uid: string, idToken: string): Promise<{ ok: boolean; tipo: string; gitUser: string; nome: string; status?: number }> {
-  return lerPerfil(uid, idToken);
+export async function dadosDoPerfil(uid: string, idToken: string, atualizar = false): Promise<Perfil> {
+  return lerPerfil(uid, idToken, atualizar);
 }
 
 export class ErroGithub extends Error {

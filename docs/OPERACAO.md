@@ -43,10 +43,25 @@ O build pode mostrar o aviso do Turbopack sobre acesso dinâmico ao sistema de a
 - Produção: **Vercel > projeto > Logs**. O servidor registra falhas com prefixos como `[relatus]`, `[admin]` e `[perfil]`.
 - Navegador: DevTools, abas Console e Network. **Não compartilhe os Headers**: eles contêm o token da sua sessão.
 
+## Cota do Firestore
+
+No plano gratuito os limites são **diários**: 50 mil leituras, 20 mil gravações e 20 mil exclusões, renovados por volta da meia-noite do horário do Pacífico. O armazenamento (1 GiB) é um limite total. Confira o plano e o consumo em **Console do Firebase > Firestore > Uso**.
+
+Quando a cota acaba, o Firestore responde `429 RESOURCE_EXHAUSTED`. As rotas que dependem do perfil respondem 503 com a mensagem do limite diário.
+
+Para manter o consumo baixo:
+
+- Não leia coleções inteiras sem usar as [consultas salvas](DADOS_SALVOS.md).
+- Não regrave documento sem mudança (ver `app/chamados/contextoMudou.ts`).
+- Evite `onSnapshot` em coleção grande: assista um documento de controle e releia quando ele mudar (ver `app/chamados/quadroNotificado.ts`).
+- Gravações periódicas por usuário geram também leituras em quem assiste a coleção.
+- O servidor reaproveita o perfil por 5 minutos e, se o banco recusar, usa o último lido pela instância.
+
 ## Solução de problemas
 
 | Sintoma | O que verificar |
 |---|---|
+| Rotas do Git com 503 e "limite diário do banco" | cota do Firestore esgotada; ver a seção acima |
 | Rota responde 500 sem corpo | pacote incompatível com a Vercel (não use `firebase-admin`); veja os logs |
 | "Entre no sistema para usar este recurso" | sessão expirada: saia e entre |
 | "Confirme o seu e-mail" | conta nova sem confirmação |

@@ -25,6 +25,11 @@ const quadroSalvo = criaConsultaSalva<Quadro>({ nome: 'bm-quadro', validade: () 
 
 export const invalidaQuadroBm = () => quadroSalvo.invalida();
 
+export async function lerMetaQuadroBm(): Promise<MetaQuadro | null> {
+  const meta = await getDoc(doc(db, DOC_META_QUADRO, 'atual'));
+  return meta.exists() ? (meta.data() as MetaQuadro) : null;
+}
+
 export async function lerQuadroBm(atualizar = false): Promise<Quadro> {
   const { cartoes, meta } = await quadroSalvo.obtem('todos', carregaQuadroBm, atualizar);
   return { cartoes: [...cartoes], meta };

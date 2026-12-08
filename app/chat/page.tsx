@@ -8,6 +8,7 @@ import withAuth from '../components/withAuth';
 import { carregarFontesChat, carregarUsuariosNucleo, salvarStatusLocal } from '../components/PersonalizacaoPresenca';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Award, Link2, LoaderCircle, MessageCircle, Paperclip, Send, Smile, Users, Sparkles, X, Trash2 } from 'lucide-react';
+import { PRESENCA_VALIDA_MS } from '../presenca';
 import { corresponde } from '../busca/motor';
 
 type Status = 'online' | 'ocupado' | 'ausente' | 'nao-perturbe' | 'ferias' | 'folga' | 'pausa';
@@ -25,7 +26,7 @@ const STATUS: { value: Status; label: string; cor: string }[] = [
   { value: 'folga', label: 'Folga', cor: '#64748b' },
   { value: 'pausa', label: 'Em pausa', cor: '#9ca3af' },
 ];
-const presente = (p: Pessoa) => !!p.status && !!p.lastSeenAt?.toMillis && Date.now() - p.lastSeenAt.toMillis() < 90000;
+const presente = (p: Pessoa) => !!p.status && !!p.lastSeenAt?.toMillis && Date.now() - p.lastSeenAt.toMillis() < PRESENCA_VALIDA_MS;
 const idConversa = (a: string, b: string) => `dm_${[a, b].sort().join('__')}`;
 
 function ChatPage() {

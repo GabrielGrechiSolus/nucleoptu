@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { permite } from '../../_limite';
-import { ErroGithub, githubGet, githubToken, tipoDePerfil, verificaFirebase } from '../../_servidor';
+import { ErroGithub, githubGet, githubToken, motivoDoPerfil, tipoDePerfil, verificaFirebase } from '../../_servidor';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   if (!permite(`mergeados:${acesso.email}`, 30, 60_000)) return NextResponse.json({ erro: 'Muitas consultas seguidas. Aguarde um minuto.' }, { status: 429 });
 
   const perfil = await tipoDePerfil(acesso.uid ?? '', acesso.token ?? '');
-  if (!perfil.ok) return NextResponse.json({ erro: perfil.status ? `Não foi possível ler seu perfil no Firestore (HTTP ${perfil.status}).` : 'Não foi possível ler seu perfil no Firestore; verifique a credencial de serviço Firebase do servidor.' }, { status: 503 });
+  if (!perfil.ok) return NextResponse.json({ erro: motivoDoPerfil(perfil.status) }, { status: 503 });
   if (perfil.tipo === 'sustentacao') return NextResponse.json({ erro: 'O perfil Sustentação não tem acesso ao Git.' }, { status: 403 });
 
   const params = new URL(req.url).searchParams;

@@ -83,6 +83,7 @@ O repositório não faz backup do banco. Configure a exportação ou a recupera�
 | `nucleoptu.salvo.*` | consultas salvas (cartão do processo) |
 | `relatus:consultas:v1` | consultas do Web Relatus |
 | `nucleoptu.atualizou*` | controle da atualização automática |
+| `nucleoptu.bm.snapshotEm.<uid>` | última sincronização do quadro já lida pelas notificações |
 | `nucleoptu.presenca.<uid>` | status de presença |
 | `nucleoptu.menu-favoritos.<uid>` | menus favoritos |
 | `nucleoptu.prsmergeados.<uid>`, `nucleoptu.commits.<uid>`, `nucleoptu.bm.notificacoes.<uid>`, `nucleoptu.bm.snapshot.<uid>`, `nucleoptu.office.*` | notificações e itens lidos |

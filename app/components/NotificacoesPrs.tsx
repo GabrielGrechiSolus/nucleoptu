@@ -13,6 +13,8 @@ import { montaNotificacoesBm, type NotificacaoBm, type TipoNotificacaoBm } from 
 import type { CartaoQuadro } from '../chamados/bmQuadro';
 import { chamadoDoTitulo } from '../chamados/github';
 import { lidosIniciais, montaNotificacoes, naoLidas, tempoRelativo, type NotificacaoPr, type PrMergeado, type RegistroDoCartao } from '../chamados/prsMergeados';
+import { acompanhaQuadroBm } from '../chamados/quadroNotificado';
+import { gitEmPausa, registraRespostaGit } from '../chamados/pausaGit';
 import { usePessoa } from './usePessoa';
 
 const INTERVALO_MS = 5 * 60_000;
@@ -174,11 +176,7 @@ export default function NotificacoesPrs() {
       try { return JSON.parse(localStorage.getItem(chaveAvisos) ?? '[]') as NotificacaoBm[]; } catch { return []; }
     };
     setAvisosBm(parseAvisos());
-    let cartoes: CartaoQuadro[] = [];
-    let pronto = false;
-    let carregouCartoes = false;
-    const processa = () => {
-      if (!pronto || !carregouCartoes) return;
+    return acompanhaQuadroBm(pessoa.uid, (cartoes) => {
       setAgora(Date.now());
       let anteriores: CartaoQuadro[] | null = null;
       try {
@@ -201,23 +199,14 @@ export default function NotificacoesPrs() {
         }
       }
       try { localStorage.setItem(chaveSnapshot, JSON.stringify(cartoes)); } catch { /* sem armazenamento local */ }
-    };
-    const pararCartoes = onSnapshot(collection(db, 'bm_quadro'), (snap) => {
-      cartoes = snap.docs.map((d) => d.data() as CartaoQuadro);
-      carregouCartoes = true;
-      processa();
     });
-    void getDoc(doc(db, 'bm_quadro_meta', 'atual')).then((snap) => {
-      pronto = snap.exists();
-      processa();
-    }).catch(() => { pronto = false; });
-    return () => pararCartoes();
   }, [pessoa.carregado, pessoa.uid, bmId]);
 
   const ativo = pessoa.carregado && !!pessoa.uid;
   const ativoGit = ativo && !pessoa.semGit && !!pessoa.gitUser;
 
   const carrega = useCallback(async () => {
+    if (gitEmPausa()) return;
     try {
       const token = await tokenDoLogin();
       const headers = { Authorization: `Bearer ${token}` };
@@ -225,6 +214,8 @@ export default function NotificacoesPrs() {
         fetch(`/api/git/mergeados?login=${encodeURIComponent(pessoa.gitUser)}&dias=${DIAS}`, { headers }),
         fetch(`/api/git/commits?login=${encodeURIComponent(pessoa.gitUser)}`, { headers }),
       ]);
+      registraRespostaGit(r.status);
+      registraRespostaGit(rc.status);
       const j = await r.json();
       if (!r.ok) {
         setErro(j.erro ?? 'Não foi possível consultar os PRs agora.');

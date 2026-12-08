@@ -11,6 +11,7 @@ import { Award, BellRing, Building2, Coffee, ExternalLink, HelpCircle, LoaderCir
 import { FaCoffee, FaDesktop, FaUserAstronaut, FaUserCircle, FaUserGraduate, FaUserNinja, FaUserTie } from 'react-icons/fa';
 import Celebracoes from './Celebracoes';
 import LousaEquipe from './LousaEquipe';
+import { PRESENCA_VALIDA_MS } from '../presenca';
 import { corresponde } from '../busca/motor';
 
 type Status = 'online' | 'ocupado' | 'ausente' | 'nao-perturbe' | 'ferias' | 'folga' | 'pausa';
@@ -26,7 +27,7 @@ const STATUS: { value: Status; label: string; color: string }[] = [
   { value:'ferias', label:'Férias', color:'#0891b2' }, { value:'folga', label:'Folga', color:'#64748b' },
   { value:'pausa', label:'Em pausa', color:'#9ca3af' },
 ];
-const ativo = (p: Pessoa) => !!p.status && !!p.lastSeenAt?.toMillis && Date.now() - p.lastSeenAt.toMillis() < 90000;
+const ativo = (p: Pessoa) => !!p.status && !!p.lastSeenAt?.toMillis && Date.now() - p.lastSeenAt.toMillis() < PRESENCA_VALIDA_MS;
 const AVATARES = [FaUserAstronaut, FaUserTie, FaUserGraduate, FaUserNinja, FaUserCircle];
 const MESAS_PADRAO: MesaPlanta[] = [1, 2, 3].map((n) => ({ id: `mesa-${n}`, nome: `Mesa ${n}`, norte: 4, sul: 4 }));
 const avatarDa = (p: Pessoa) => {

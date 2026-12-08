@@ -11,12 +11,12 @@ import { lerChaveBm } from '../chamados/bmChave';
 import { chamadosDaPessoa } from '../chamados/bmRegistro';
 import { lerRegistrosBm, sincronizaBm } from '../chamados/bmSync';
 import { lerChamados } from '../chamados/chamadosDados';
-import { lerQuadroBm, sincronizaQuadroBm } from '../chamados/bmQuadroSync';
+import { lerMetaQuadroBm, lerQuadroBm, sincronizaQuadroBm } from '../chamados/bmQuadroSync';
+import { INTERVALO_SINCRONIZACAO, quadroSincronizadoHaPouco } from '../chamados/ritmoSincronizacao';
 import type { Chamado } from '../chamados/parse';
 import { exigeVerificacaoEmail } from '../verificacao-email';
 
 const CHAVE_MARCA = 'nucleoptu.atualizou';
-const INTERVALO_SINCRONIZACAO = 15 * 60_000;
 const INTERVALO_TENTATIVA = 5 * 60_000;
 const TEMPO_LOCK = 20 * 60_000;
 export const EVENTO_DADOS_ATUALIZADOS = 'nucleoptu-dados-atualizados';
@@ -68,7 +68,7 @@ export default function AtualizaAoEntrar() {
     if (lerChaveBm()) {
       try {
         setEstado({ texto: 'Verificando atualizações do Businessmap...', tipo: 'info' });
-        const meus = chamadosDaPessoa(await lerChamados(true), gitUser);
+        const meus = chamadosDaPessoa(await lerChamados(), gitUser);
         const rb = await sincronizaBm({
           chamados: meus,
           registros: await lerRegistrosBm(true),
@@ -79,11 +79,15 @@ export default function AtualizaAoEntrar() {
         partes.push(`BM: ${rb.atualizados} atualizado(s), ${rb.iguais} sem mudança, ${rb.ignoradosConcluidos} concluído(s) ignorado(s)${rb.erros ? `, ${rb.erros} com erro` : ''}.${rb.aviso ? ` ${rb.aviso}` : ''}`);
         if (rb.erros || rb.aviso) erro = true;
 
-        setEstado({ texto: 'Verificando o quadro do Businessmap...', tipo: 'info' });
-        const quadro = await lerQuadroBm(true);
-        const rq = await sincronizaQuadroBm(auth.currentUser?.email ?? '', quadro.cartoes);
-        partes.push(rq.aviso ? rq.aviso : `Quadro do BM: ${rq.total} cartões, ${rq.gravados} atualização(ões).`);
-        if (rq.aviso) erro = true;
+        if (quadroSincronizadoHaPouco(await lerMetaQuadroBm())) {
+          partes.push('Quadro do BM: sincronizado há menos de uma hora.');
+        } else {
+          setEstado({ texto: 'Verificando o quadro do Businessmap...', tipo: 'info' });
+          const quadro = await lerQuadroBm(true);
+          const rq = await sincronizaQuadroBm(auth.currentUser?.email ?? '', quadro.cartoes);
+          partes.push(rq.aviso ? rq.aviso : `Quadro do BM: ${rq.total} cartões, ${rq.gravados} atualização(ões).`);
+          if (rq.aviso) erro = true;
+        }
       } catch (e) {
         partes.push(`Não foi possível atualizar o Businessmap (${(e as { code?: string })?.code ?? 'erro'}).`);
         erro = true;

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../AuthContext';
 import { db } from '../../firebase';
+import { INTERVALO_PRESENCA_MS } from '../presenca';
 import { auth } from '../../firebase';
 import { lerChamados } from '../chamados/chamadosDados';
 import { lerQuadroBm } from '../chamados/bmQuadroSync';
@@ -38,19 +39,22 @@ export default function PersonalizacaoPresenca() {
         }
       } catch (e) { console.warn('Não foi possível carregar a personalização visual.', e); }
     };
+    let avatarSalvo: string | undefined;
+    let ultimoPing = 0;
     const ping = async () => {
       try {
         const ref = doc(db, 'user_presence', user.uid);
-        const atual = await getDoc(ref);
+        if (avatarSalvo === undefined && !user.photoURL) avatarSalvo = String((await getDoc(ref)).data()?.avatar ?? '');
         let status = 'online';
         try { status = localStorage.getItem(STATUS_KEY(user.uid)) || 'online'; } catch { /* opcional */ }
         if (!['online', 'ocupado', 'ausente', 'nao-perturbe', 'ferias', 'folga', 'pausa'].includes(status)) status = 'online';
-        await setDoc(ref, { uid: user.uid, name: user.displayName || user.email || 'Usuário', email: user.email || '', status, lastSeenAt: serverTimestamp(), avatar: user.photoURL || atual.data()?.avatar || '' }, { merge: true });
+        await setDoc(ref, { uid: user.uid, name: user.displayName || user.email || 'Usuário', email: user.email || '', status, lastSeenAt: serverTimestamp(), avatar: user.photoURL || avatarSalvo || '' }, { merge: true });
+        ultimoPing = Date.now();
       } catch (e) { console.warn('Presença indisponível; verifique as regras do Firestore.', e); }
     };
     void atualizarTema(); void ping();
-    const timer = window.setInterval(() => { void ping(); }, 30000);
-    const aoVoltar = () => { if (document.visibilityState === 'visible') void ping(); };
+    const timer = window.setInterval(() => { void ping(); }, INTERVALO_PRESENCA_MS);
+    const aoVoltar = () => { if (document.visibilityState === 'visible' && Date.now() - ultimoPing >= INTERVALO_PRESENCA_MS) void ping(); };
     document.addEventListener('visibilitychange', aoVoltar);
     const perfilListener = () => void atualizarTema();
     window.addEventListener('nucleoptu-perfil-salvo', perfilListener);
