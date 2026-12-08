@@ -13,6 +13,18 @@ Para não repetir requisições, o que já foi lido é reaproveitado entre as te
 | Revisions publicadas | início | 10 minutos, só sem falhas | memória |
 | Web Relatus | detalhe do chamado | ver `RELATUS.md` | navegador |
 
+## Listas salvas no navegador
+
+Chamados, registros e quadro do BM também ficam no banco local do navegador (IndexedDB, `app/chamados/cacheLocal.ts`). As leituras seguintes trazem **só o que mudou**, mesmo depois de `F5`:
+
+| Lista | Como acha o que mudou |
+|---|---|
+| Chamados | `importadoEm` maior que o último lido |
+| Registros do BM | `sincronizadoEm` maior que o último lido |
+| Quadro do BM | lê o documento de controle; se houve sincronização nova, busca os cartões com `gravadoEm` posterior |
+
+Uma vez por dia a lista é relida inteira, para retirar o que foi excluído. Sair do sistema apaga tudo. A fila do Relatus não oferece "mudou desde": a última leitura aparece na hora enquanto a nova é feita.
+
 ## Quando o que foi salvo é descartado
 
 - Importar contextos ou gerar contextos pelo Git descarta os chamados.

@@ -50,6 +50,7 @@ export default function PainelFila({ contextos, hrefDoContexto }: { contextos: C
   const carrega = useCallback(async (atualizar = false) => {
     setCarregando(true);
     setErro('');
+    setFila(consulta.ultimo('atual') ?? null);
     try {
       setFila(await consulta.obtem('atual', () => consultaRelatus<Fila>('fila', {}), atualizar));
     } catch (e) {
@@ -108,7 +109,7 @@ export default function PainelFila({ contextos, hrefDoContexto }: { contextos: C
   return (
     <div className="space-y-3">
       {erro && <p role="status" className="rel-notice rel-notice-alert">{erro}</p>}
-      {carregando && !fila && <p className="rel-desc">Lendo a fila no Relatus…</p>}
+      {carregando && <p className="rel-desc">{fila ? 'Atualizando a fila no Relatus. A lista abaixo é a última salva.' : 'Lendo a fila no Relatus…'}</p>}
       {fila && (
         <>
           <div className="cartoes-indicadores">

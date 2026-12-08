@@ -1,19 +1,36 @@
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { gravaCache } from './cacheLocal';
 import { criaConsultaSalva } from './dadosSalvos';
+import { listaIncremental } from './listaIncremental';
 import type { Chamado } from './parse';
 
 export const VALIDADE_LISTA_MS = 5 * 60_000;
 
 const consulta = criaConsultaSalva<Chamado[]>({ nome: 'chamados', validade: () => VALIDADE_LISTA_MS });
 
+type Salvo = Chamado & { importadoEm?: { seconds?: number; nanoseconds?: number } };
+
+const comId = (docs: { id: string; data: () => unknown }[]) => docs.map((d) => ({ ...(d.data() as Salvo), id: d.id }));
+
+const carrega = () =>
+  listaIncremental<Salvo>({
+    nome: 'chamados',
+    idDe: (c) => c.id,
+    marcaDe: (c) => (c.importadoEm?.seconds ?? 0) * 1000 + Math.ceil((c.importadoEm?.nanoseconds ?? 0) / 1e6),
+    folgaMs: 0,
+    leTudo: async () => comId((await getDocs(collection(db, 'chamados'))).docs),
+    leDesde: async (marca) => comId((await getDocs(query(collection(db, 'chamados'), where('importadoEm', '>', new Date(marca))))).docs),
+  });
+
 export async function lerChamados(atualizar = false): Promise<Chamado[]> {
-  const lista = await consulta.obtem(
-    'todos',
-    async () => (await getDocs(collection(db, 'chamados'))).docs.map((d) => ({ ...(d.data() as Chamado), id: d.id })),
-    atualizar,
-  );
+  const lista = await consulta.obtem('todos', carrega, atualizar);
   return [...lista];
 }
 
 export const invalidaChamados = () => consulta.invalida();
+
+export async function descartaChamadosSalvos(): Promise<void> {
+  await gravaCache('chamados', null);
+  invalidaChamados();
+}

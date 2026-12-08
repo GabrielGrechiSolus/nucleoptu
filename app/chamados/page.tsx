@@ -15,7 +15,7 @@ import { semGitChamado } from './semgit';
 import { BmColuna } from './BmPainel';
 import { soDigitos, type RegistroBm } from './bmRegistro';
 import { lerRegistrosBm } from './bmSync';
-import { invalidaChamados, lerChamados } from './chamadosDados';
+import { descartaChamadosSalvos, invalidaChamados, lerChamados } from './chamadosDados';
 import BotaoAtualizarDados from '../components/BotaoAtualizarDados';
 import DetalheChamado from './DetalheChamado';
 import Link from 'next/link';
@@ -282,7 +282,7 @@ function ChamadosPage() {
         const lote = writeBatch(db);
         for (const c of sobrando.slice(i, i + 400)) lote.delete(doc(db, COLECAO, c.id));
         await lote.commit();
-        invalidaChamados();
+        await descartaChamadosSalvos();
       }
       setMsg(
         `${previa.length} chamado(s) importado(s). Quem já existia foi atualizado.${substituir ? ` ${sobrando.length} chamado(s) que não estavam na pasta foram removidos da lista.` : ''}`,

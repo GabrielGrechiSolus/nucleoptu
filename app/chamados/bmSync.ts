@@ -1,10 +1,11 @@
 'use client';
 
-import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '../../firebase';
 import { cabecalhoBm } from './bmChave';
 import { VALIDADE_LISTA_MS } from './chamadosDados';
 import { criaConsultaSalva } from './dadosSalvos';
+import { listaIncremental } from './listaIncremental';
 import type { BmCartao, BmResumoLista } from './bm';
 import { bmJaImportadoEConcluido, COLECAO_BM, montaRegistro, precisaAtualizar, semIndefinidos, soDigitos, type RegistroBm } from './bmRegistro';
 import type { Chamado } from './parse';
@@ -27,14 +28,17 @@ export async function lerRegistrosBm(atualizar = false): Promise<Record<string, 
   return { ...(await registrosSalvos.obtem('todos', carregaRegistrosBm, atualizar)) };
 }
 
+const registrosDe = (docs: { data: () => unknown }[]) => docs.map((d) => d.data() as RegistroBm).filter((r) => r?.chamado);
+
 async function carregaRegistrosBm(): Promise<Record<string, RegistroBm>> {
-  const snap = await getDocs(collection(db, COLECAO_BM));
-  const out: Record<string, RegistroBm> = {};
-  for (const d of snap.docs) {
-    const r = d.data() as RegistroBm;
-    if (r?.chamado) out[r.chamado] = r;
-  }
-  return out;
+  const lista = await listaIncremental<RegistroBm>({
+    nome: 'chamados-bm',
+    idDe: (r) => r.chamado,
+    marcaDe: (r) => Date.parse(r.sincronizadoEm ?? ''),
+    leTudo: async () => registrosDe((await getDocs(collection(db, COLECAO_BM))).docs),
+    leDesde: async (marca) => registrosDe((await getDocs(query(collection(db, COLECAO_BM), where('sincronizadoEm', '>', new Date(marca).toISOString())))).docs),
+  });
+  return Object.fromEntries(lista.map((r) => [r.chamado, r]));
 }
 
 export interface ResultadoSync {

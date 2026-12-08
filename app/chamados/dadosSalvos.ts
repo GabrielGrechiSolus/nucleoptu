@@ -1,3 +1,5 @@
+import { limpaCacheLocal } from './cacheLocal';
+
 const PREFIXO = 'nucleoptu.salvo.';
 
 interface Item<T> { salvoEm: number; valor: T }
@@ -14,6 +16,7 @@ export interface ConsultaGuardada<T> {
   obtem(chave: string, carrega: () => Promise<T>, atualizar?: boolean): Promise<T>;
   define(chave: string, valor: T): void;
   salvoEm(chave: string): number | undefined;
+  ultimo(chave: string): T | undefined;
   invalida(): void;
 }
 
@@ -60,6 +63,7 @@ export function criaConsultaSalva<T>({ nome, validade, guarda, persiste, maximo 
     define,
     invalida,
     salvoEm: (chave) => itens()[chave]?.salvoEm,
+    ultimo: (chave) => itens()[chave]?.valor,
     obtem(chave, carrega, atualizar = false) {
       const item = itens()[chave];
       if (!atualizar && item && Date.now() - item.salvoEm < validade(item.valor)) return Promise.resolve(item.valor);
@@ -82,6 +86,7 @@ export function criaConsultaSalva<T>({ nome, validade, guarda, persiste, maximo 
 
 export function limpaDadosSalvos(): void {
   invalidadores.forEach((invalida) => invalida());
+  void limpaCacheLocal();
   try {
     Object.keys(window.localStorage).filter((k) => k.startsWith(PREFIXO)).forEach((k) => window.localStorage.removeItem(k));
   } catch {}

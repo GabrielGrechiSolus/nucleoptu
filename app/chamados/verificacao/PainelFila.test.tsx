@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { limpaDadosSalvos } from '../dadosSalvos';
 import { montaChamado } from '../parse';
 import { classificaLinha } from './classifica';
@@ -66,6 +66,19 @@ describe('verificação da fila no contexto de chamados', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Pesquisar na fila' }), { target: { value: 'telefone um' } });
     expect(numeros()).toEqual(['570003']);
+  });
+
+  it('com a fila salva vencida, mostra na hora e atualiza por trás', async () => {
+    let agora = Date.now();
+    const relogio = jest.spyOn(Date, 'now').mockImplementation(() => agora);
+    await abre();
+    cleanup();
+    agora += 20 * 60_000;
+    global.fetch = jest.fn(() => new Promise(() => undefined)) as unknown as typeof fetch;
+    render(<PainelFila contextos={[contexto]} hrefDoContexto={(id) => id} />);
+    expect(await screen.findByText('PTU A400')).toBeTruthy();
+    expect(screen.getByText(/A lista abaixo é a última salva/)).toBeTruthy();
+    relogio.mockRestore();
   });
 
   it('consulta uma vez, reaproveita e só relê em Atualizar', async () => {
