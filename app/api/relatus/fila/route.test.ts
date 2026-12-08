@@ -49,6 +49,7 @@ describe('fila de suporte do Relatus', () => {
     expect(lista[0].url.searchParams.get('perfilId')).toBe('9');
     expect(lista[0].url.searchParams.get('situacao')).toBe('P');
     expect(lista[0].url.searchParams.has('operador')).toBe(false);
+    expect(['sort', 'direction', 'perPage'].map((p) => lista[0].url.searchParams.get(p))).toEqual(['dataAbertura', 'DESC', '20']);
   });
 
   it('é somente leitura: além do login, só usa GET e não toca em pausar ou estender SLA', async () => {
@@ -62,6 +63,15 @@ describe('fila de suporte do Relatus', () => {
     const corpo = await (await pede()).json();
     expect(corpo.itens).toHaveLength(3);
     expect(corpo.avisos).toEqual(['O Relatus não devolveu o SLA.']);
+  });
+
+  it('quando o Relatus recusa, informa a consulta e o motivo, sem os parâmetros', async () => {
+    const normal = global.fetch;
+    global.fetch = jest.fn(async (url: unknown, init?: RequestInit) =>
+      String(url).includes('/paginate') ? Response.json({ mensagem: 'Ordenação inválida.' }, { status: 400 }) : normal(url as string, init)) as unknown as typeof fetch;
+    const r = await pede();
+    expect(r.status).toBe(400);
+    expect((await r.json()).erro).toBe('Relatus respondeu HTTP 400 em /v1/atendimentos/paginate. Ordenação inválida.');
   });
 
   it('fora da lista responde 404 sem consultar', async () => {

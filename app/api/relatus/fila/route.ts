@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const POR_PAGINA = 100;
+const POR_PAGINA = 20;
 const MAX_PAGINAS = 60;
 const HORAS_SLA = 100;
 
@@ -30,7 +30,7 @@ async function leAbertos(token: string, perfilId: string): Promise<Record<string
   const todos: Record<string, unknown>[] = [];
   let tamanho = 0;
   for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
-    const consulta = new URLSearchParams({ situacao: 'P', perfilId, page: String(pagina), perPage: String(POR_PAGINA), sort: 'numero', direction: 'desc' });
+    const consulta = new URLSearchParams({ situacao: 'P', perfilId, page: String(pagina), perPage: String(POR_PAGINA), sort: 'dataAbertura', direction: 'DESC' });
     const { data } = await buscaJson<{ data?: Record<string, unknown>[] }>(token, `/v1/atendimentos/paginate?${consulta}`);
     const lote = Array.isArray(data) ? data : [];
     todos.push(...lote);

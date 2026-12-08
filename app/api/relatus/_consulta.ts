@@ -40,7 +40,11 @@ export async function busca(token: string, caminho: string, limite = 20_000): Pr
     redirect: 'error',
     signal: AbortSignal.timeout(limite),
   });
-  if (!resposta.ok) throw Object.assign(new Error(`Relatus respondeu HTTP ${resposta.status}.`), { status: resposta.status >= 500 ? 502 : resposta.status });
+  if (!resposta.ok) {
+    const corpo = (await resposta.json().catch(() => ({}))) as { mensagem?: string };
+    const motivo = `Relatus respondeu HTTP ${resposta.status} em ${caminho.split('?')[0]}. ${corpo.mensagem ?? ''}`.trim();
+    throw Object.assign(new Error(motivo), { status: resposta.status >= 500 ? 502 : resposta.status });
+  }
   return resposta;
 }
 
