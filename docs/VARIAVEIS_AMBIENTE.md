@@ -85,7 +85,7 @@ A chave pessoal de cada usuário **não é variável de ambiente**: é informada
 | `NEXT_PUBLIC_RELATUS_USUARIOS` | não | opcional: restringe o Web Relatus a estes e-mails. Sem ela, todos os `@solus.inf.br` têm acesso |
 | `NEXT_PUBLIC_CRONOGRAMA_USUARIOS` | não | e-mails que veem o Cronograma (cada um a própria agenda). Padrão: só o titular, definido em `app/chamados/relatusAcesso.ts`. Substitui o padrão, então inclua o seu |
 
-O endereço é fixo no código. As consultas usam o acesso do operador configurado: quem for liberado enxerga o que ele enxerga. Detalhes em [RELATUS.md](RELATUS.md).
+O endereço é fixo no código. Cada pessoa consulta com o próprio usuário do Relatus (Perfil > Relatus); o operador configurado atende o titular e o Cronograma. Detalhes em [RELATUS.md](RELATUS.md).
 
 ## Assistente
 

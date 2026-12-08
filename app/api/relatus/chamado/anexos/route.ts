@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if (!idValido(mensagem)) return recusado('Mensagem inválida.', 400);
 
   try {
-    const lista = await noAtendimento(pedido.numero, (token, caminho) => buscaJson<unknown>(token, `${caminho}/mensagens/${mensagem}/anexos`));
+    const lista = await noAtendimento(pedido.numero, pedido.acesso, (token, caminho) => buscaJson<unknown>(token, `${caminho}/mensagens/${mensagem}/anexos`));
     return NextResponse.json({ anexos: anexosRelatus(lista) });
   } catch (erro) {
     return respostaDeErro(erro, 'Anexos não encontrados no Relatus.');

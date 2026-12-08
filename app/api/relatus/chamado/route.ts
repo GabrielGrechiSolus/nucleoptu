@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (pedido instanceof NextResponse) return pedido;
 
   try {
-    const dados = await noAtendimento(pedido.numero, async (token, caminho) => {
+    const dados = await noAtendimento(pedido.numero, pedido.acesso, async (token, caminho) => {
       const atendimento = await buscaJson<Record<string, unknown>>(token, caminho);
       const falhas: string[] = [];
       const parte = async (nome: string, sufixo: string): Promise<unknown> => {

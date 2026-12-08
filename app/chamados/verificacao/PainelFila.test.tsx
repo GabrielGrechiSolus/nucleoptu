@@ -2,6 +2,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { limpaDadosSalvos } from '../dadosSalvos';
 import { montaChamado } from '../parse';
+import { gravaSessaoRelatus, lerSessaoRelatus } from '../relatusSessao';
 import { classificaLinha } from './classifica';
 import PainelFila from './PainelFila';
 
@@ -75,6 +76,22 @@ describe('verificação da fila no contexto de chamados', () => {
     const status = screen.getByText('Aguardando homologação do cliente');
     expect(status.style.background).toBe('rgb(106, 181, 255)');
     expect(screen.getAllByText(/Aguardando|Servidor parado|Módulo parado|não lido/)).toHaveLength(1);
+  });
+
+  it('consulta com a sessão do Relatus de quem está logado e renova quando vence', async () => {
+    gravaSessaoRelatus({ token: 'tk-velho', renovacao: 'rf', nome: 'Pessoa Um' });
+    const enviados: (string | undefined)[] = [];
+    global.fetch = jest.fn(async (url: unknown, init?: RequestInit) => {
+      if (String(url) === '/api/relatus/login') return { ok: true, status: 200, json: async () => ({ token: 'tk-novo', renovacao: 'rf2', nome: '' }) };
+      const token = (init?.headers as Record<string, string>)['x-relatus-token'];
+      enviados.push(token);
+      if (token === 'tk-velho') return { ok: false, status: 401, clone: () => ({ json: async () => ({ entrarRelatus: true }) }), json: async () => ({ erro: 'vencida' }) };
+      return { ok: true, status: 200, json: async () => fila };
+    }) as unknown as typeof fetch;
+    await abre();
+    expect(enviados).toEqual(['tk-velho', 'tk-novo']);
+    expect(lerSessaoRelatus()).toEqual({ token: 'tk-novo', renovacao: 'rf2', nome: 'Pessoa Um' });
+    gravaSessaoRelatus(null);
   });
 
   it('sem permissão no SLA, esconde filtro, agrupamento e indicadores de SLA', async () => {

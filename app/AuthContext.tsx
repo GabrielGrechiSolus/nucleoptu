@@ -6,6 +6,7 @@ import { auth } from '../firebase';
 import { useRouter } from 'next/navigation';
 import { limpaDadosSalvos } from './chamados/dadosSalvos';
 import { limpaRelatusSalvo } from './chamados/relatusCache';
+import { gravaSessaoRelatus } from './chamados/relatusSessao';
 
 interface AuthContextType {
     user: User | null;
@@ -25,6 +26,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const unsubscribe = onAuthStateChanged(auth, (user) => {
             if (!user) {
                 limpaRelatusSalvo();
+                gravaSessaoRelatus(null);
                 limpaDadosSalvos();
             }
             setUser(user);

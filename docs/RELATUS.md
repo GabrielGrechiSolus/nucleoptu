@@ -10,7 +10,7 @@ O HTML do descritivo e das mensagens é exibido como texto simples. Os anexos pa
 
 ## Verificação da fila
 
-Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê a lista de operadores e filas do perfil do operador configurado, consulta os chamados abertos de **todos eles** e a tela de Controle de SLA (até 100 horas, com o perfil informado pela própria tela). Somente leitura: não usa as ações de pausar ou estender SLA.
+Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê a lista de operadores e filas do perfil de quem está conectado ao Relatus, consulta os chamados abertos de **todos eles** e a tela de Controle de SLA (até 100 horas, com o perfil informado pela própria tela). Somente leitura: não usa as ações de pausar ou estender SLA.
 
 | Situação | Regra |
 |---|---|
@@ -59,7 +59,7 @@ Se o operador não tiver acesso aos relatórios, os fechados passam a ser contad
 A tela **Cronograma** (`/cronograma`, no menu) mostra a visão anual da agenda do Web Relatus, **somente leitura**: compromissos confirmados e reservados, férias, fases de projeto, feriados e marcadores. Clicar num dia mostra os detalhes.
 
 - Cada pessoa vê **a própria agenda**: o servidor a identifica pelo e-mail do login na lista de colaboradores do Relatus. Só para o titular do operador, se o e-mail não for encontrado, vale o nome do operador. Sem correspondência única, nenhuma agenda é mostrada.
-- O acesso tem lista própria, `NEXT_PUBLIC_CRONOGRAMA_USUARIOS` (padrão: só o titular). Liberar o cronograma **não** libera os chamados do Relatus. A consulta usa o operador configurado, então a pessoa liberada precisa estar visível para ele.
+- O acesso tem lista própria, `NEXT_PUBLIC_CRONOGRAMA_USUARIOS` (padrão: só o titular). Liberar o cronograma **não** libera os chamados do Relatus. Sem sessão pessoal do Relatus, a consulta usa o operador configurado, então a pessoa liberada precisa estar visível para ele.
 - O servidor usa apenas leituras e não devolve valores, cobrança nem dados de outros colaboradores.
 - A consulta de cada ano fica salva no navegador: anos anteriores até **Atualizar**; o ano atual e os futuros por 30 minutos.
 
@@ -78,7 +78,11 @@ Os arquivos baixados não são guardados. No servidor, o identificador interno d
 
 ## Como o token é obtido
 
-O servidor entra no Relatus com o operador configurado (`POST /v1/login`), guarda o token em memória e gera outro quando ele vence ou é recusado. O token não vai para o navegador e não há token fixo para renovar. Depois de um login recusado, aquela instância do servidor espera 5 minutos antes de tentar de novo.
+Cada pessoa entra no Relatus em **Perfil > Relatus** com o próprio login e senha (e o código, se o Relatus pedir dois fatores). A rota `POST /api/relatus/login` só repassa ao Relatus: a senha não é gravada nem registrada. A sessão (token e token de renovação) fica só no navegador da pessoa, vai no cabeçalho `x-relatus-token` de cada consulta, é renovada sozinha quando vence e é apagada ao sair do sistema.
+
+Sem sessão pessoal, só o titular consulta com o operador configurado; os demais recebem o aviso para entrar no Relatus. O Cronograma, que já filtra pelo e-mail da pessoa, continua aceitando o operador configurado.
+
+Para o operador configurado, o servidor entra no Relatus (`POST /v1/login`), guarda o token em memória e gera outro quando ele vence ou é recusado. O token não vai para o navegador e não há token fixo para renovar. Depois de um login recusado, aquela instância do servidor espera 5 minutos antes de tentar de novo.
 
 ## Configuração na Vercel
 
@@ -95,4 +99,4 @@ Depois, faça um **Redeploy**. Nunca use `NEXT_PUBLIC_` nessas variáveis. Ao tr
 
 ## Quem enxerga
 
-Todos os usuários com e-mail `@solus.inf.br` (contas novas precisam confirmar o e-mail). Se `NEXT_PUBLIC_RELATUS_USUARIOS` for definida, **somente** os e-mails dela. Vale para a aba Web Relatus e para a Verificação da fila; o Cronograma tem lista própria. As consultas usam o operador configurado: **todos enxergam chamados, mensagens e anexos com o acesso dele**.
+Todos os usuários com e-mail `@solus.inf.br` (contas novas precisam confirmar o e-mail). Se `NEXT_PUBLIC_RELATUS_USUARIOS` for definida, **somente** os e-mails dela. Vale para a aba Web Relatus e para a Verificação da fila; o Cronograma tem lista própria. Cada pessoa consulta com o **próprio usuário do Relatus** e enxerga o que ele enxerga (ver [Como o token é obtido](#como-o-token-é-obtido)).

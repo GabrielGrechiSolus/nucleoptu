@@ -5,6 +5,8 @@ import { useAuth } from "../AuthContext";
 import Link from "next/link";
 import GitTab from "./GitTab";
 import BmTab from "./BmTab";
+import RelatusTab from "./RelatusTab";
+import { podeVerRelatus } from "../chamados/relatusAcesso";
 import { fotoDoGit } from "../components/fotoGit";
 import { updateProfile } from "firebase/auth";
 import { auth, db } from "../../firebase";
@@ -96,7 +98,7 @@ export default function ProfilePage() {
   });
   const [preview, setPreview] = useState("/profile.jpg");
   const [modalOpen, setModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"profile" | "git" | "bm">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "git" | "bm" | "relatus">("profile");
 
   // Generate random color
   const getRandomColor = useCallback(() => {
@@ -372,9 +374,25 @@ export default function ProfilePage() {
                   <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-sky-400 to-blue-500 rounded-full" />
                 )}
               </button>
+              {podeVerRelatus(user?.email) && (
+              <button
+                onClick={() => setActiveTab("relatus")}
+                className={`px-4 py-2 font-medium transition-colors relative ${
+                  activeTab === "relatus"
+                    ? "text-sky-400"
+                    : "text-zinc-400 hover:text-zinc-300"
+                }`}
+              >
+                Relatus
+                {activeTab === "relatus" && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-sky-400 to-blue-500 rounded-full" />
+                )}
+              </button>
+              )}
             </div>
 
             {activeTab === "bm" && <BmTab />}
+            {activeTab === "relatus" && <RelatusTab />}
 
             {activeTab === "profile" && (
               <div className="space-y-4">

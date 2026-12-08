@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { podeVerRelatus } from '../../../chamados/relatusAcesso';
 import { fechadosPorAnalistaDe, mesesValidos, periodoDe, totalFechadoDe, type Analise } from '../../../chamados/analise/calcula';
 import { leAtendimentos, leOperadores, linhaDe, perfilDoOperador } from '../_atendimentos';
-import { BASE, autorizaRelatus, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
-import { comTokenRelatus } from '../_sessao';
+import { autorizaRelatus, comAcesso, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,11 +15,11 @@ export async function GET(req: Request) {
   if (pedido instanceof NextResponse) return pedido;
   const meses = mesesValidos(pedido.params.get('meses'));
   if (!meses) return recusado('Informe o período: 1, 2, 3 ou 6 meses.', 400);
-  const semConfiguracao = exigeConfiguracao();
+  const semConfiguracao = exigeConfiguracao(pedido.acesso);
   if (semConfiguracao) return semConfiguracao;
 
   try {
-    const dados = await comTokenRelatus(BASE, async (token): Promise<Analise | null> => {
+    const dados = await comAcesso(pedido.acesso, async (token): Promise<Analise | null> => {
       const perfil = await perfilDoOperador(token);
       if (!perfil) return null;
       const agora = new Date();

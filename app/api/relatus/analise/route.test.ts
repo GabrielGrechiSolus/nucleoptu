@@ -32,7 +32,9 @@ function simula(relatorios: 'ok' | 'proibido' = 'ok') {
   }) as unknown as typeof fetch;
 }
 
-const pede = async (meses = '1') => (await import('./route')).GET(new Request(`http://localhost/api/relatus/analise?meses=${meses}`));
+const PESSOAL = 'eyJ.pessoal.tk';
+const pede = async (meses = '1', token = PESSOAL) => (await import('./route')).GET(new Request(`http://localhost/api/relatus/analise?meses=${meses}`, { headers: token ? { 'x-relatus-token': token } : {} }));
+const tokensUsados = () => [...new Set((global.fetch as jest.Mock).mock.calls.map(([, init]) => (init as RequestInit | undefined)?.headers).map((h) => (h as Record<string, string> | undefined)?.Authorization).filter(Boolean))];
 
 describe('análise de chamados do Relatus', () => {
   beforeEach(() => {
@@ -64,13 +66,36 @@ describe('análise de chamados do Relatus', () => {
 
   it('é somente leitura', async () => {
     await pede('6');
-    expect(chamadas.filter((c) => c.metodo !== 'GET').map((c) => c.url.pathname)).toEqual(['/api/v1/login']);
+    expect(chamadas.filter((c) => c.metodo !== 'GET').map((c) => c.url.pathname)).toEqual([]);
   });
 
   it('sem permissão nos relatórios, segue sem aviso e deixa a contagem para a tela', async () => {
     simula('proibido');
     const corpo = await (await pede('3')).json();
     expect(corpo).toMatchObject({ inicio: '2026-10-01', avisos: [], fechadosPorAnalista: null, fechadosNoPeriodo: null, anterior: { abertos: 7, fechados: null } });
+  });
+
+  it('consulta com o usuário logado no Relatus, sem usar o operador do servidor', async () => {
+    await pede();
+    expect(tokensUsados()).toEqual([`Bearer ${PESSOAL}`]);
+    expect(chamadas.some((c) => c.url.pathname.endsWith('/v1/login'))).toBe(false);
+  });
+
+  it('sem login no Relatus, pede para entrar; só o titular usa o operador do servidor', async () => {
+    const r = await pede('1', '');
+    expect(r.status).toBe(401);
+    expect(await r.json()).toMatchObject({ entrarRelatus: true, erro: expect.stringContaining('Perfil > Relatus') });
+    expect(chamadas).toEqual([]);
+    mockEmail = 'gabriel.grechi@solus.inf.br';
+    expect((await pede('1', '')).status).toBe(200);
+    expect(tokensUsados()).toEqual(['Bearer tk']);
+  });
+
+  it('com a sessão do Relatus vencida, pede para entrar de novo', async () => {
+    global.fetch = jest.fn(async () => Response.json({ mensagem: 'Token expirado.' }, { status: 401 })) as unknown as typeof fetch;
+    const r = await pede();
+    expect(r.status).toBe(401);
+    expect((await r.json()).entrarRelatus).toBe(true);
   });
 
   it('recusa período inválido e quem não é da Solus', async () => {

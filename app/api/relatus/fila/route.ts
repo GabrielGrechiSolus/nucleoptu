@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { podeVerRelatus } from '../../../chamados/relatusAcesso';
 import { classificaLinha, horasDoSla } from '../../../chamados/verificacao/classifica';
 import { leAtendimentos, leOperadores, linhaDe, perfilDoOperador, texto } from '../_atendimentos';
-import { BASE, autorizaRelatus, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
-import { comTokenRelatus } from '../_sessao';
+import { autorizaRelatus, comAcesso, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,11 +22,11 @@ async function leSla(token: string, perfilId: string): Promise<Record<string, un
 export async function GET(req: Request) {
   const pedido = await autorizaRelatus(req, (email) => podeVerRelatus(email));
   if (pedido instanceof NextResponse) return pedido;
-  const semConfiguracao = exigeConfiguracao();
+  const semConfiguracao = exigeConfiguracao(pedido.acesso);
   if (semConfiguracao) return semConfiguracao;
 
   try {
-    const dados = await comTokenRelatus(BASE, async (token) => {
+    const dados = await comAcesso(pedido.acesso, async (token) => {
       const perfil = await perfilDoOperador(token);
       if (!perfil) return null;
       const avisos: string[] = [];

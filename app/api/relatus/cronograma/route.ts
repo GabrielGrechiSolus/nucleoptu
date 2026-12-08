@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ehTitularRelatus, podeVerCronograma } from '../../../chamados/relatusAcesso';
 import { achaColaborador, eventosDoColaborador, feriadosDoRelatus } from '../../../cronograma/dados';
-import { BASE, autorizaRelatus, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
-import { comTokenRelatus } from '../_sessao';
+import { autorizaRelatus, comAcesso, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,14 +13,14 @@ export async function GET(req: Request) {
   if (pedido instanceof NextResponse) return pedido;
   const ano = Number(pedido.params.get('ano'));
   if (!Number.isInteger(ano) || ano < 2000 || ano > 2100) return recusado('Informe um ano válido.', 400);
-  const semConfiguracao = exigeConfiguracao();
+  const semConfiguracao = exigeConfiguracao(pedido.acesso);
   if (semConfiguracao) return semConfiguracao;
   const periodo = { inicio: `${ano}-01-01`, fim: `${ano}-12-31` };
 
   try {
-    const dados = await comTokenRelatus(BASE, async (token) => {
+    const dados = await comAcesso({ ...pedido.acesso, servidor: true }, async (token) => {
       const lista = await buscaJson<unknown>(token, `/v1/cronograma/colaboradores?${new URLSearchParams({ inicio: periodo.inicio })}`);
-      const operador = ehTitularRelatus(pedido.email) ? (await buscaJson<{ nome?: string }>(token, '/v1/me')).nome ?? '' : '';
+      const operador = pedido.acesso.token || ehTitularRelatus(pedido.email) ? (await buscaJson<{ nome?: string }>(token, '/v1/me')).nome ?? '' : '';
       const eu = achaColaborador(lista, pedido.email, operador);
       if (!eu) return null;
       const consulta = new URLSearchParams({ ...periodo, incluirFeriados: 'true', incluirProjetos: 'true', colaboradorId: eu.id });

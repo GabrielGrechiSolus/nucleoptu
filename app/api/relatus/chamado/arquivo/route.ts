@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const sufixo = mensagem === null ? `anexos-cliente/${anexo}` : `mensagens/${mensagem}/anexos/${anexo}`;
 
   try {
-    const arquivo = await noAtendimento(pedido.numero, (token, caminho) => busca(token, `${caminho}/${sufixo}`, 55_000));
+    const arquivo = await noAtendimento(pedido.numero, pedido.acesso, (token, caminho) => busca(token, `${caminho}/${sufixo}`, 55_000));
     return new NextResponse(arquivo.body, {
       headers: {
         'Content-Type': 'application/octet-stream',
