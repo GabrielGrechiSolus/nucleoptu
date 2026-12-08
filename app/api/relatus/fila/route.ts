@@ -26,11 +26,27 @@ const linhaDe = (a: Record<string, unknown>): LinhaRelatusFila => ({
   dataAbertura: texto(a.dataAbertura),
 });
 
-async function leAbertos(token: string, perfilId: string): Promise<Record<string, unknown>[]> {
+async function leOperadores(token: string, perfilId: string): Promise<string[]> {
+  const lista = await buscaJson<unknown>(token, `/v1/atendimentos/operadores?${new URLSearchParams({ perfilId })}`);
+  const nomes = (Array.isArray(lista) ? lista : []).map((o) => texto(typeof o === 'object' && o ? (o as { nome?: unknown }).nome : o));
+  return [...new Set(nomes.filter(Boolean))];
+}
+
+async function leSla(token: string, perfilId: string): Promise<Record<string, unknown>[]> {
+  const contexto = await buscaJson<{ perfilId?: number | string }>(token, '/v1/indicadores-menu').catch((erro: { status?: number }) => {
+    if (erro.status === 401) throw erro;
+    return {} as { perfilId?: number | string };
+  });
+  const consulta = new URLSearchParams({ perfilId: String(contexto.perfilId ?? perfilId), tempoListagemHoras: String(HORAS_SLA) });
+  return buscaJson<Record<string, unknown>[]>(token, `/v1/indicadores-menu/sla?${consulta}`);
+}
+
+async function leAbertos(token: string, perfilId: string, operadores: string[]): Promise<Record<string, unknown>[]> {
   const todos: Record<string, unknown>[] = [];
   let tamanho = 0;
   for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
     const consulta = new URLSearchParams({ situacao: 'P', perfilId, page: String(pagina), perPage: String(POR_PAGINA), sort: 'dataAbertura', direction: 'DESC' });
+    for (const operador of operadores) consulta.append('operador', operador);
     const { data } = await buscaJson<{ data?: Record<string, unknown>[] }>(token, `/v1/atendimentos/paginate?${consulta}`);
     const lote = Array.isArray(data) ? data : [];
     todos.push(...lote);
@@ -55,14 +71,14 @@ export async function GET(req: Request) {
       const perfil = perfis.find((p) => normaliza(p.nome) === normaliza(eu.perfil ?? ''));
       if (!perfil) return null;
       const avisos: string[] = [];
+      const operadores = await leOperadores(token, String(perfil.id));
       const [abertos, relogios] = await Promise.all([
-        leAbertos(token, String(perfil.id)),
-        buscaJson<Record<string, unknown>[]>(token, `/v1/indicadores-menu/sla?${new URLSearchParams({ perfilId: String(perfil.id), tempoListagemHoras: String(HORAS_SLA) })}`)
-          .catch((erro: { status?: number }) => {
-            if (erro.status === 401) throw erro;
-            avisos.push('O Relatus não devolveu o SLA.');
-            return [] as Record<string, unknown>[];
-          }),
+        leAbertos(token, String(perfil.id), operadores),
+        leSla(token, String(perfil.id)).catch((erro: Error & { status?: number }) => {
+          if (erro.status === 401) throw erro;
+          avisos.push(`O Relatus não devolveu o SLA. ${erro.message}`);
+          return [] as Record<string, unknown>[];
+        }),
       ]);
       const sla = new Map<string, number>();
       for (const r of Array.isArray(relogios) ? relogios : []) {
@@ -70,7 +86,7 @@ export async function GET(req: Request) {
         if (horas !== null) sla.set(texto(r.chamado), horas);
       }
       const agora = Date.now();
-      return { perfil: perfil.nome, lidoEm: new Date(agora).toISOString(), avisos, itens: abertos.map((a) => classificaLinha(linhaDe(a), sla, agora)).sort((a, b) => Number(a.numero) - Number(b.numero)) };
+      return { perfil: perfil.nome, operadores: operadores.length, lidoEm: new Date(agora).toISOString(), avisos, itens: abertos.map((a) => classificaLinha(linhaDe(a), sla, agora)).sort((a, b) => Number(a.numero) - Number(b.numero)) };
     });
     return dados ? NextResponse.json(dados) : recusado('Não encontrei o perfil do operador configurado no Relatus.', 404);
   } catch (erro) {

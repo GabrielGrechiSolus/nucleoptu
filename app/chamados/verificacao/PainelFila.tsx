@@ -12,6 +12,7 @@ import { COR_FAIXA, ROTULO_FAIXA, ROTULO_LOCAL, agrupa, assuntoDe, gruposRepetid
 
 interface Fila {
   perfil: string;
+  operadores?: number;
   lidoEm: string;
   avisos: string[];
   itens: ItemFila[];
@@ -31,7 +32,7 @@ const MODOS: { id: Modo; rotulo: string }[] = [
 
 const FILTROS_VAZIOS = { busca: '', operador: '', cliente: '', local: '', faixa: '', modalidade: '' };
 
-const consulta = criaConsultaSalva<Fila>({ nome: 'fila-suporte', validade: () => 10 * 60_000, persiste: true, maximo: 1 });
+const consulta = criaConsultaSalva<Fila>({ nome: 'fila-suporte-v2', validade: () => 10 * 60_000, persiste: true, maximo: 1 });
 
 const horas = (h: number) => {
   const total = Math.round(Math.abs(h) * 60);
@@ -123,7 +124,7 @@ export default function PainelFila({ contextos, hrefDoContexto }: { contextos: C
 
           <section className="rel-box space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rel-desc">Perfil {fila.perfil} · todos os operadores · lido em {new Date(fila.lidoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+              <span className="rel-desc">Perfil {fila.perfil} · {fila.operadores ? `${fila.operadores} operadores consultados` : 'todos os operadores'} · lido em {new Date(fila.lidoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
               <button type="button" onClick={() => void carrega(true)} disabled={carregando} className="rel-btn rel-btn-sm rel-btn-outline"><RefreshCw size={13} className={carregando ? 'animate-spin' : ''} />Atualizar</button>
             </div>
             {fila.avisos.map((a) => <p key={a} className="rel-notice rel-notice-alert">{a}</p>)}

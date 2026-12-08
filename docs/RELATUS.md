@@ -10,7 +10,7 @@ O HTML do descritivo e das mensagens é exibido como texto simples. Os anexos pa
 
 ## Verificação da fila
 
-Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê os chamados abertos do perfil do operador configurado, de **todos os operadores e filas**, e a tela de Controle de SLA (até 100 horas). Somente leitura: não usa as ações de pausar ou estender SLA.
+Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê a lista de operadores e filas do perfil do operador configurado, consulta os chamados abertos de **todos eles** e a tela de Controle de SLA (até 100 horas, com o perfil informado pela própria tela). Somente leitura: não usa as ações de pausar ou estender SLA.
 
 | Situação | Regra |
 |---|---|

@@ -17,6 +17,8 @@ function simula(slaFalha = false) {
     if (u.pathname.endsWith('/v1/login')) return Response.json({ token: 'tk' });
     if (u.pathname.endsWith('/v1/me')) return Response.json({ perfil: 'Núcleo PTU' });
     if (u.pathname.endsWith('/v1/atendimentos/perfis')) return Response.json([{ id: 3, nome: 'Outro' }, { id: 9, nome: 'Núcleo PTU' }]);
+    if (u.pathname.endsWith('/v1/atendimentos/operadores')) return Response.json(['Pessoa 1', '.PTU', { nome: 'Pessoa 3' }]);
+    if (u.pathname.endsWith('/v1/indicadores-menu')) return Response.json({ perfilId: 77, perfilSelecionavel: false });
     if (u.pathname.endsWith('/v1/atendimentos/paginate')) {
       const pagina = Number(u.searchParams.get('page'));
       return Response.json({ data: pagina === 1 ? [item(1), item(2)] : pagina === 2 ? [item(3)] : [] });
@@ -38,7 +40,7 @@ describe('fila de suporte do Relatus', () => {
     simula();
   });
 
-  it('lê todas as páginas do perfil, sem filtrar operador, e junta o SLA', async () => {
+  it('lê todas as páginas de todos os operadores do perfil e junta o SLA', async () => {
     const corpo = await (await pede()).json();
     expect(corpo.perfil).toBe('Núcleo PTU');
     expect(corpo.avisos).toEqual([]);
@@ -48,7 +50,10 @@ describe('fila de suporte do Relatus', () => {
     expect(lista.map((c) => c.url.searchParams.get('page'))).toEqual(['1', '2']);
     expect(lista[0].url.searchParams.get('perfilId')).toBe('9');
     expect(lista[0].url.searchParams.get('situacao')).toBe('P');
-    expect(lista[0].url.searchParams.has('operador')).toBe(false);
+    expect(lista[0].url.searchParams.getAll('operador')).toEqual(['Pessoa 1', '.PTU', 'Pessoa 3']);
+    expect(corpo.operadores).toBe(3);
+    const sla = chamadas.find((c) => c.url.pathname.endsWith('/indicadores-menu/sla'))!;
+    expect(sla.url.searchParams.get('perfilId')).toBe('77');
     expect(['sort', 'direction', 'perPage'].map((p) => lista[0].url.searchParams.get(p))).toEqual(['dataAbertura', 'DESC', '20']);
   });
 
@@ -62,7 +67,7 @@ describe('fila de suporte do Relatus', () => {
     simula(true);
     const corpo = await (await pede()).json();
     expect(corpo.itens).toHaveLength(3);
-    expect(corpo.avisos).toEqual(['O Relatus não devolveu o SLA.']);
+    expect(corpo.avisos).toEqual(['O Relatus não devolveu o SLA. Relatus respondeu HTTP 403 em /v1/indicadores-menu/sla.']);
   });
 
   it('quando o Relatus recusa, informa a consulta e o motivo, sem os parâmetros', async () => {
