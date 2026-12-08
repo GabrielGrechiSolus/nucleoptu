@@ -8,6 +8,23 @@ Dados do atendimento, descritivo, anexos do chamado, mensagens (com os anexos de
 
 O HTML do descritivo e das mensagens é exibido como texto simples. Os anexos passam pelo servidor (`/api/relatus/chamado/arquivo`) e são sempre entregues como download, com limite de 55 segundos por arquivo.
 
+## Verificação da fila
+
+Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê os chamados abertos do perfil do operador configurado, de **todos os operadores e filas**, e a tela de Controle de SLA (até 100 horas). Somente leitura: não usa as ações de pausar ou estender SLA.
+
+| Situação | Regra |
+|---|---|
+| Triagem | sem operador ou fila principal (`.PTU`): Sem triagem, Em triagem ou triado (com status) e Bug sem triagem (modalidade correção) |
+| Pronto para corrigir | subfila de correção (`.PTU.CORRECAO`) |
+| Outras filas | demais subfilas |
+| Com analista | operador que é uma pessoa |
+
+SLA: vencido, até 8 h, de 8 a 24 h e acima de 24 h; sem relógio, quem aguarda o cliente fica pausado e os demais "fora da tela SLA".
+
+**Assuntos repetidos** são identificados pelo título (regras em `app/chamados/verificacao/classifica.ts`) quando há mais de um operador. Mostram também chamados já corrigidos no mesmo assunto, tirados dos contextos. Confirme abrindo os chamados.
+
+A leitura fica salva no navegador por 10 minutos.
+
 ## Cronograma
 
 A tela **Cronograma** (`/cronograma`, no menu) mostra a visão anual da agenda do Web Relatus, **somente leitura**: compromissos confirmados e reservados, férias, fases de projeto, feriados e marcadores. Clicar num dia mostra os detalhes.

@@ -3,6 +3,7 @@
 import { indiceContem, normaliza, termosDaBusca } from '../busca/motor';
 import { indiceDoChamado, type IndiceChamado } from './buscaChamado';
 import type { Chamado } from './parse';
+import { situacaoDaLinha } from './regrasSemPr';
 
 export type Tri = 'todos' | 'sim' | 'nao';
 export type Aba = 'todos' | 'em-correcao' | 'corrigidos' | 'regras';
@@ -14,6 +15,7 @@ export interface Filtros {
   evidencia: Tri;
   plano: Tri;
   regra: Tri;
+  situacao: string;
   cliente: string;
   modulo: string;
   autor: string;
@@ -27,6 +29,7 @@ export const FILTROS_VAZIOS: Filtros = {
   evidencia: 'todos',
   plano: 'todos',
   regra: 'todos',
+  situacao: '',
   cliente: '',
   modulo: '',
   autor: '',
@@ -50,6 +53,7 @@ export function filtraChamados<T extends Chamado>(itens: T[], f: Filtros, indice
   return itens.filter((c) => {
     if (!pertenceAba(c, f.aba)) return false;
     if (!passa(!!c.temPr, f.pr) || !passa(!!c.temEvidencia, f.evidencia) || !passa(!!c.temPlano, f.plano) || !passa(!!c.temRegra, f.regra)) return false;
+    if (f.situacao && situacaoDaLinha(c) !== f.situacao) return false;
     if (f.cliente && c.cliente !== f.cliente) return false;
     if (f.modulo && c.modulo !== f.modulo) return false;
     if (autor && !(c.autores ?? []).some((a) => normaliza(a) === autor)) return false;

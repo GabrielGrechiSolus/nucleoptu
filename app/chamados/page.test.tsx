@@ -17,6 +17,7 @@ const mockCartoes = [
   cartao(4, '568002', 'Cartão de chamado que já tem PR'),
 ];
 const mockAbrir = jest.fn();
+let mockEmail = 'outra@exemplo.com';
 
 jest.mock('../components/withAuth', () => ({ __esModule: true, default: (C: React.ComponentType) => C }));
 jest.mock('../../firebase', () => ({ db: {}, auth: { currentUser: null } }));
@@ -31,6 +32,8 @@ jest.mock('./DetalheChamado', () => ({ __esModule: true, default: () => null }))
 jest.mock('./DetalheCartao', () => ({ __esModule: true, default: () => null }));
 jest.mock('../components/AtualizaAoEntrar', () => ({ EVENTO_DADOS_ATUALIZADOS: 'x' }));
 jest.mock('../busca/BuscaExterna', () => ({ __esModule: true, default: () => null }));
+jest.mock('../AuthContext', () => ({ useAuth: () => ({ user: { email: mockEmail } }) }));
+jest.mock('./verificacao/PainelFila', () => ({ __esModule: true, default: () => <div>Painel da fila</div> }));
 jest.mock('../components/TelaDetalhe', () => ({
   __esModule: true,
   default: () => null,
@@ -59,6 +62,51 @@ describe('contexto de chamados: sem PR na própria lista', () => {
     for (const t of ['Contexto sem PR', 'Cartão sem PR em andamento', 'Cartão sem PR concluído']) expect(texto).toContain(t);
     expect(texto).not.toContain('já tem PR');
     expect(texto).not.toContain('Contexto com PR');
+  });
+
+  it('o filtro de Situação usa os mesmos nomes da coluna, para chamados e cartões', async () => {
+    render(<ChamadosPage />);
+    await screen.findByText('Cartão sem PR em andamento');
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+    const situacao = screen.getByRole('combobox', { name: 'Situação' }) as HTMLSelectElement;
+    expect([...situacao.options].map((o) => o.textContent)).toEqual(['Todas', 'Corrigido', 'Sem PR', 'Concluído no BM']);
+    fireEvent.change(situacao, { target: { value: 'Sem PR' } });
+    expect(linhas()).toHaveLength(1);
+    expect(linhas()[0]).toContain('Cartão sem PR em andamento');
+    fireEvent.change(situacao, { target: { value: 'Corrigido' } });
+    expect(linhas().join(' | ')).toContain('Contexto sem PR');
+    expect(linhas().join(' | ')).toContain('Contexto com PR');
+    expect(linhas()).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Remover filtro Situação: Corrigido' }));
+    expect(linhas()).toHaveLength(4);
+  });
+
+  it('Limpar filtros também limpa a Situação', async () => {
+    render(<ChamadosPage />);
+    await screen.findByText('Cartão sem PR em andamento');
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Situação' }), { target: { value: 'Concluído no BM' } });
+    expect(linhas()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(linhas()).toHaveLength(4);
+  });
+
+  it('a verificação da fila aparece só para quem está liberado', async () => {
+    mockEmail = 'outra@exemplo.com';
+    const { unmount } = render(<ChamadosPage />);
+    await screen.findByText('Cartão sem PR em andamento');
+    expect(screen.queryByRole('button', { name: 'Verificação da fila' })).toBeNull();
+    unmount();
+    mockEmail = 'gabriel.grechi@solus.inf.br';
+    render(<ChamadosPage />);
+    await screen.findByText('Cartão sem PR em andamento');
+    expect(screen.queryByText('Painel da fila')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Verificação da fila' }));
+    expect(screen.getByText('Painel da fila')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Contextos' }));
+    expect(screen.getByRole('table')).toBeTruthy();
+    mockEmail = 'outra@exemplo.com';
   });
 
   it('chamado com PR fica em Corrigidos, sem os cartões', async () => {

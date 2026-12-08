@@ -49,7 +49,9 @@ Os contextos entram de duas formas:
 1. **Pelo Git, automaticamente** (ver Rotinas automáticas).
 2. **Importar contextos:** lê pastas de chamados com arquivos `.md` (modelo em [MODELO_REGRA.md](MODELO_REGRA.md)), pelo seletor de pasta do navegador ou pelo caminho `CONTEXTOS_DIR` em servidor local. Há prévia antes de gravar, e a opção de substituir remove o que não estiver na importação.
 
-**Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
+**Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). O filtro **Situação** usa os mesmos nomes da coluna: Em correção, Corrigido, Encerrado, Sem PR, Concluído no BM e Sem situação. Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
+
+**Verificação da fila:** visão ao vivo dos chamados abertos no Relatus, com indicadores, filtros e agrupamento, para usuários liberados. Ver [RELATUS.md](RELATUS.md#verificação-da-fila).
 
 A busca é profunda e há busca ao vivo no GitHub e no BM. Ver [BUSCA.md](BUSCA.md).
 
@@ -97,9 +99,11 @@ Roda para quem tem usuário Git no perfil (exceto Sustentação e contas sem e-m
 | Quando | Regra |
 |---|---|
 | novo login ou vínculo do Git | roda em seguida |
-| com o sistema aberto | a cada 15 minutos (verificação a cada minuto e ao voltar para a aba) |
+| com o sistema aberto | a cada hora (verificação a cada minuto e ao voltar para a aba) |
 | depois de uma tentativa | outra só após 5 minutos |
 | execução interrompida | pode bloquear por até 20 minutos |
+
+Só são gravados os contextos que mudaram de verdade; a data automática não conta. O quadro do BM não é sincronizado de novo se alguém o sincronizou há menos de uma hora.
 
 O andamento e o resumo aparecem no canto inferior direito.
 
@@ -110,7 +114,7 @@ Correção sem revision recebe como previsão a revision seguinte à última pub
 PRs mergeados e mudanças nos cartões do BM aparecem no sino. Ver [NOTIFICACOES_PRS.md](NOTIFICACOES_PRS.md).
 
 ### Presença
-O status e a última atividade são atualizados enquanto o sistema está aberto.
+O status e a última atividade são gravados a cada 2 minutos enquanto o sistema está aberto. A pessoa aparece como presente por até 5 minutos depois do último sinal (`app/presenca.ts`).
 
 ### Consultas salvas
 Para evitar requisições repetidas, listas e consultas são reaproveitadas por alguns minutos; itens concluídos, até pedir atualização. Use **Atualizar dados**, **Reler do BM** ou **Atualizar** (Relatus). Ver [DADOS_SALVOS.md](DADOS_SALVOS.md).

@@ -1,5 +1,5 @@
 import { concluido, ehReport, pontuacao, type CartaoQuadro } from './bmQuadro';
-import type { Chamado } from './parse';
+import { ROTULO_SITUACAO, type Chamado } from './parse';
 
 const digitos = (v: string) => v.replace(/\D/g, '');
 
@@ -9,6 +9,14 @@ export type LinhaLista = Chamado & { cartao?: CartaoQuadro };
 export function cartoesSemContexto(cartoes: CartaoQuadro[], contextos: { id: string }[]): CartaoQuadro[] {
   const comContexto = new Set(contextos.map((c) => digitos(c.id)));
   return cartoes.filter((c) => !ehReport(c) && !(c.numero && comContexto.has(digitos(c.numero))));
+}
+
+export const SITUACOES_LISTA = [ROTULO_SITUACAO['em-correcao'], ROTULO_SITUACAO.corrigido, ROTULO_SITUACAO.encerrado, 'Sem PR', 'Concluído no BM', 'Sem situação'];
+
+// O mesmo texto vale na coluna Situação, na ordenação e no filtro.
+export function situacaoDaLinha(linha: LinhaLista): string {
+  if (linha.cartao) return concluido(linha.cartao) ? 'Concluído no BM' : 'Sem PR';
+  return linha.situacao ? ROTULO_SITUACAO[linha.situacao] : 'Sem situação';
 }
 
 const dataBr = (iso: string) => {

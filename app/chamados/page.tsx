@@ -24,7 +24,10 @@ import { previsaoDe } from './previsao';
 import { EVENTO_DADOS_ATUALIZADOS } from '../components/AtualizaAoEntrar';
 import { atencaoDe, concluido, ehReport, reportsAtivos, reportsPorNumero, type CartaoQuadro } from './bmQuadro';
 import DetalheCartao from './DetalheCartao';
-import { cartoesSemContexto, linhasDosCartoes, type LinhaLista } from './regrasSemPr';
+import PainelFila from './verificacao/PainelFila';
+import { podeVerRelatus } from './relatusAcesso';
+import { useAuth } from '../AuthContext';
+import { SITUACOES_LISTA, cartoesSemContexto, linhasDosCartoes, situacaoDaLinha, type LinhaLista } from './regrasSemPr';
 import { indiceDoChamado, ondeEncontrou } from './buscaChamado';
 import BuscaExterna from '../busca/BuscaExterna';
 import { COR_ATENCAO, ROTULO_ATENCAO } from './rotulosCartao';
@@ -122,6 +125,7 @@ function ChamadosPage() {
   const [fEvid, setFEvid] = useState<Tri>('todos');
   const [fPlano, setFPlano] = useState<Tri>('todos');
   const [fRegra, setFRegra] = useState<Tri>('todos');
+  const [fSituacao, setFSituacao] = useState('');
   const [fCliente, setFCliente] = useState('');
   const [fModulo, setFModulo] = useState('');
   const [fAutor, setFAutor] = useState('');
@@ -131,6 +135,10 @@ function ChamadosPage() {
   const urlBusca = useDetalheNaUrl('busca');
   const urlAba = useDetalheNaUrl('aba');
   const urlCartao = useDetalheNaUrl('cartao');
+  const urlVisao = useDetalheNaUrl('visao');
+  const { user } = useAuth();
+  const comFila = podeVerRelatus(user?.email);
+  const [visaoFila, setVisaoFila] = useState(false);
   const [quadroLido, setQuadroLido] = useState(false);
   const [agora] = useState(() => Date.now());
   const [previa, setPrevia] = useState<Chamado[] | null>(null);
@@ -193,6 +201,10 @@ function ChamadosPage() {
   useEffect(() => {
     if (urlAba.valor === 'regras') setAba('regras');
   }, [urlAba.valor]);
+
+  useEffect(() => {
+    if (urlVisao.valor === 'fila') setVisaoFila(true);
+  }, [urlVisao.valor]);
 
   const carregaQuadro = useCallback((atualizar = false) => {
     lerQuadroBm(atualizar)
@@ -323,13 +335,13 @@ function ChamadosPage() {
 
   // Sem useMemo: a lista é pequena e assim nenhum filtro fica de fora das dependências (o filtro de autor já ficou).
   const filtrados = sortRows(
-    filtraChamados(linhas, { busca, aba, pr: fPr, evidencia: fEvid, plano: fPlano, regra: fRegra, cliente: fCliente, modulo: fModulo, autor: fAutor, revision: fRevision }, indices),
+    filtraChamados(linhas, { busca, aba, pr: fPr, evidencia: fEvid, plano: fPlano, regra: fRegra, situacao: fSituacao, cliente: fCliente, modulo: fModulo, autor: fAutor, revision: fRevision }, indices),
     sort,
     {
     numero: (c) => c.id,
     assunto: (c) => c.assunto,
     tipo: (c) => c.cartao?.tipo ?? (ROTULO_TIPO[c.tipo ?? ''] === '—' ? '' : ROTULO_TIPO[c.tipo ?? '']),
-    situacao: (c) => (c.cartao ? (concluido(c.cartao) ? 'Concluído no BM' : 'Sem PR') : c.situacao ? ROTULO_SITUACAO[c.situacao] : ''),
+    situacao: situacaoDaLinha,
     modulo: (c) => c.modulo,
     autor: (c) => c.cartao?.responsavel ?? (c.autores ?? []).join(', '),
     revision: (c) => c.revision,
@@ -348,6 +360,7 @@ function ChamadosPage() {
     setFEvid('todos');
     setFPlano('todos');
     setFRegra('todos');
+    setFSituacao('');
     setFCliente('');
     setFModulo('');
     setFAutor('');
@@ -375,6 +388,7 @@ function ChamadosPage() {
   const mudaFiltro = <K extends keyof FiltrosTela>(campo: K, valor: FiltrosTela[K]) => {
     const define: { [C in keyof FiltrosTela]: (v: FiltrosTela[C]) => void } = {
       busca: setBusca,
+      situacao: setFSituacao,
       cliente: setFCliente,
       modulo: setFModulo,
       autor: setFAutor,
@@ -541,6 +555,13 @@ function ChamadosPage() {
         </div>
       </header>
 
+      {comFila && (
+        <div className="rel-tabs rel-tela-abas" role="group" aria-label="Visão">
+          <button type="button" onClick={() => setVisaoFila(false)} aria-pressed={!visaoFila} className={`rel-tab ${visaoFila ? '' : 'rel-tab-active'}`}>Contextos</button>
+          <button type="button" onClick={() => setVisaoFila(true)} aria-pressed={visaoFila} className={`rel-tab ${visaoFila ? 'rel-tab-active' : ''}`}>Verificação da fila</button>
+        </div>
+      )}
+
       {msg && <div className="rel-notice">{msg}</div>}
       {erro && <div className="rel-notice rel-notice-error">{erro}</div>}
 
@@ -579,100 +600,106 @@ function ChamadosPage() {
         </section>
       )}
 
-      <FiltrosChamados
-        filtros={{ busca, cliente: fCliente, modulo: fModulo, autor: fAutor, revision: fRevision, pr: fPr, evidencia: fEvid, plano: fPlano, regra: fRegra }}
-        onMuda={mudaFiltro}
-        onLimpar={limpar}
-        aba={aba}
-        onAba={setAba}
-        contagem={contagem}
-        opcoes={{ clientes, modulos, autores: autoresLista, revisions }}
-        exibidos={filtrados.length}
-        total={linhas.length}
-        semGit={semGit}
-      />
+      {comFila && visaoFila ? (
+        <PainelFila contextos={itens} hrefDoContexto={urlChamado.hrefDe} />
+      ) : (
+        <>
+          <FiltrosChamados
+            filtros={{ busca, situacao: fSituacao, cliente: fCliente, modulo: fModulo, autor: fAutor, revision: fRevision, pr: fPr, evidencia: fEvid, plano: fPlano, regra: fRegra }}
+            onMuda={mudaFiltro}
+            onLimpar={limpar}
+            aba={aba}
+            onAba={setAba}
+            contagem={contagem}
+            opcoes={{ situacoes: SITUACOES_LISTA.filter((s) => linhas.some((l) => situacaoDaLinha(l) === s)), clientes, modulos, autores: autoresLista, revisions }}
+            exibidos={filtrados.length}
+            total={linhas.length}
+            semGit={semGit}
+          />
 
-      {buscaEmTudo > filtrados.length && (
-        <div className="rel-notice flex flex-wrap items-center justify-between gap-2">
-          <span>Há mais {buscaEmTudo - filtrados.length} chamado(s) com esse texto em outras abas ou escondidos pelos filtros.</span>
-          <button type="button" onClick={verTudo} className="rel-btn rel-btn-sm rel-btn-outline">Ver todos os {buscaEmTudo}</button>
-        </div>
+          {buscaEmTudo > filtrados.length && (
+            <div className="rel-notice flex flex-wrap items-center justify-between gap-2">
+              <span>Há mais {buscaEmTudo - filtrados.length} chamado(s) com esse texto em outras abas ou escondidos pelos filtros.</span>
+              <button type="button" onClick={verTudo} className="rel-btn rel-btn-sm rel-btn-outline">Ver todos os {buscaEmTudo}</button>
+            </div>
+          )}
+
+          {msgBm && <p className="rel-notice rel-notice-alert">Businessmap: {msgBm}</p>}
+          <section className="rel-table-wrap">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs">
+                <tr>
+                  <SortTh label="Chamado" k="numero" sort={sort} onSort={toggleSort} />
+                  <SortTh label="Assunto" k="assunto" sort={sort} onSort={toggleSort} />
+                  <SortTh label="Tipo" k="tipo" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
+                  <SortTh label="Situação" k="situacao" sort={sort} onSort={toggleSort} />
+                  <SortTh label="Coluna no BM" k="bm" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
+                  <SortTh label="Autor" k="autor" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" />
+                  <SortTh label="Módulo" k="modulo" sort={sort} onSort={toggleSort} className="hidden lg:table-cell" />
+                  <SortTh label="Revision" k="revision" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" />
+                  <SortTh label="Publicado em" k="publicado" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
+                  {!semGit && <SortTh label="PRs" k="prs" sort={sort} onSort={toggleSort} className="hidden lg:table-cell" />}
+                  <SortTh label="Evidência" k="evidencia" sort={sort} onSort={toggleSort} className="hidden xl:table-cell" />
+                  <SortTh label="Plano" k="plano" sort={sort} onSort={toggleSort} className="hidden xl:table-cell" />
+                </tr>
+              </thead>
+              <tbody>
+                {carregando && <tr><td colSpan={semGit ? 11 : 12} className="rel-empty">Carregando...</td></tr>}
+                {!carregando && !filtrados.length && (
+                  <tr>
+                    <td colSpan={semGit ? 11 : 12} className="rel-empty">
+                      {linhas.length ? 'Nenhum chamado com esses filtros.' : 'Nenhum contexto importado ainda. Use “Importar contextos”.'}
+                    </td>
+                  </tr>
+                )}
+                {filtrados.map((c) => {
+                  const abre = () => (c.cartao ? urlCartao.abrir(String(c.cartao.cardId)) : urlChamado.abrir(c.id));
+                  const href = c.cartao ? urlCartao.hrefDe(String(c.cartao.cardId)) : urlChamado.hrefDe(c.id);
+                  const atencao = c.cartao ? atencaoDe(c.cartao, reportsDoQuadro.get(c.cartao.numero), agora) : [];
+                  return (
+                  <tr key={c.id} onClick={abre} className="rel-row">
+                    <td className="rel-mono whitespace-nowrap px-3 py-2"><Link href={href} onClick={(e) => e.stopPropagation()} className="rel-link">{c.numero || 'sem número'}</Link></td>
+                    <td className="max-w-[360px] px-3 py-2">
+                      <div className="rel-strong">{c.assunto}</div>
+                      <div className="rel-desc">{c.cartao ? 'Cartão do BM sem PR' : c.cliente || '—'}</div>
+                      {atencao.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {atencao.map((a) => <span key={a} className={`rel-tag ${COR_ATENCAO[a]}`}>{ROTULO_ATENCAO[a]}</span>)}
+                        </div>
+                      )}
+                      {busca.trim() && indices.has(c.id) && ondeEncontrou(indices.get(c.id)!, busca).length > 0 && (
+                        <div className="rel-tag mt-1">Encontrado em: {ondeEncontrou(indices.get(c.id)!, busca).join(', ')}</div>
+                      )}
+                    </td>
+                    <td className="hidden px-3 py-2 text-zinc-300 md:table-cell">{c.cartao ? c.cartao.tipo || '—' : ROTULO_TIPO[c.tipo ?? '']}</td>
+                    <td className="px-3 py-2">
+                      {c.cartao ? <span className={`rel-tag ${concluido(c.cartao) ? 'rel-tag-ok' : 'rel-tag-alert'}`}>{concluido(c.cartao) ? 'Concluído no BM' : 'Sem PR'}</span> : c.situacao ? <span className={`rel-tag ${estiloSituacao[c.situacao]}`}>{ROTULO_SITUACAO[c.situacao]}</span> : <span className="text-zinc-600">—</span>}
+                    </td>
+                    <td className="hidden px-3 py-2 md:table-cell">{c.cartao ? <span className="rel-tag rel-tag-info">{c.cartao.coluna || '—'}</span> : <BmColuna r={registros[soDigitos(c.numero)]?.resumo} />}{reportsAtivos(reportsDoQuadro.get(soDigitos(c.numero))).length > 0 && <span className="rel-tag rel-tag-error mt-1">Report</span>}</td>
+                    <td className="hidden px-3 py-2 text-zinc-300 sm:table-cell">{c.cartao ? c.cartao.responsavel || 'Sem responsável' : (c.autores ?? []).join(', ') || '—'}</td>
+                    <td className="hidden px-3 py-2 text-zinc-300 lg:table-cell">{c.modulo || '—'}</td>
+                    <td className="hidden px-3 py-2 text-zinc-300 sm:table-cell">{c.revision || (previsaoDe(c, previsaoGlobal) ? `previsão ${previsaoDe(c, previsaoGlobal)}` : c.situacao === 'em-correcao' ? 'ainda não saiu' : '—')}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-2 text-zinc-400 md:table-cell">{formataIso(c.publicadoEm) || '—'}</td>
+                    <td className={semGit ? 'hidden' : 'hidden px-3 py-2 lg:table-cell'}>
+                      <div className="flex flex-wrap gap-1">
+                        {c.prs.length ? c.prs.slice(0, 3).map((p) => (
+                          <span key={p.numero} className="rel-tag rel-tag-info">#{p.numero}</span>
+                        )) : <span className="text-xs text-zinc-600">—</span>}
+                        {c.prs.length > 3 && <span className="text-xs text-zinc-500">+{c.prs.length - 3}</span>}
+                      </div>
+                    </td>
+                    <td className="hidden px-3 py-2 xl:table-cell"><Selo ok={c.temEvidencia} /></td>
+                    <td className="hidden px-3 py-2 xl:table-cell"><Selo ok={c.temPlano} /></td>
+                  </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+
+          <BuscaExterna consulta={busca} semGit={semGit} idsComContexto={idsComContexto} hrefDoChamado={urlChamado.hrefDe} />
+        </>
       )}
-
-      {msgBm && <p className="rel-notice rel-notice-alert">Businessmap: {msgBm}</p>}
-      <section className="rel-table-wrap">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs">
-            <tr>
-              <SortTh label="Chamado" k="numero" sort={sort} onSort={toggleSort} />
-              <SortTh label="Assunto" k="assunto" sort={sort} onSort={toggleSort} />
-              <SortTh label="Tipo" k="tipo" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
-              <SortTh label="Situação" k="situacao" sort={sort} onSort={toggleSort} />
-              <SortTh label="Coluna no BM" k="bm" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
-              <SortTh label="Autor" k="autor" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" />
-              <SortTh label="Módulo" k="modulo" sort={sort} onSort={toggleSort} className="hidden lg:table-cell" />
-              <SortTh label="Revision" k="revision" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" />
-              <SortTh label="Publicado em" k="publicado" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
-              {!semGit && <SortTh label="PRs" k="prs" sort={sort} onSort={toggleSort} className="hidden lg:table-cell" />}
-              <SortTh label="Evidência" k="evidencia" sort={sort} onSort={toggleSort} className="hidden xl:table-cell" />
-              <SortTh label="Plano" k="plano" sort={sort} onSort={toggleSort} className="hidden xl:table-cell" />
-            </tr>
-          </thead>
-          <tbody>
-            {carregando && <tr><td colSpan={semGit ? 11 : 12} className="rel-empty">Carregando...</td></tr>}
-            {!carregando && !filtrados.length && (
-              <tr>
-                <td colSpan={semGit ? 11 : 12} className="rel-empty">
-                  {linhas.length ? 'Nenhum chamado com esses filtros.' : 'Nenhum contexto importado ainda. Use “Importar contextos”.'}
-                </td>
-              </tr>
-            )}
-            {filtrados.map((c) => {
-              const abre = () => (c.cartao ? urlCartao.abrir(String(c.cartao.cardId)) : urlChamado.abrir(c.id));
-              const href = c.cartao ? urlCartao.hrefDe(String(c.cartao.cardId)) : urlChamado.hrefDe(c.id);
-              const atencao = c.cartao ? atencaoDe(c.cartao, reportsDoQuadro.get(c.cartao.numero), agora) : [];
-              return (
-              <tr key={c.id} onClick={abre} className="rel-row">
-                <td className="rel-mono whitespace-nowrap px-3 py-2"><Link href={href} onClick={(e) => e.stopPropagation()} className="rel-link">{c.numero || 'sem número'}</Link></td>
-                <td className="max-w-[360px] px-3 py-2">
-                  <div className="rel-strong">{c.assunto}</div>
-                  <div className="rel-desc">{c.cartao ? 'Cartão do BM sem PR' : c.cliente || '—'}</div>
-                  {atencao.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {atencao.map((a) => <span key={a} className={`rel-tag ${COR_ATENCAO[a]}`}>{ROTULO_ATENCAO[a]}</span>)}
-                    </div>
-                  )}
-                  {busca.trim() && indices.has(c.id) && ondeEncontrou(indices.get(c.id)!, busca).length > 0 && (
-                    <div className="rel-tag mt-1">Encontrado em: {ondeEncontrou(indices.get(c.id)!, busca).join(', ')}</div>
-                  )}
-                </td>
-                <td className="hidden px-3 py-2 text-zinc-300 md:table-cell">{c.cartao ? c.cartao.tipo || '—' : ROTULO_TIPO[c.tipo ?? '']}</td>
-                <td className="px-3 py-2">
-                  {c.cartao ? <span className={`rel-tag ${concluido(c.cartao) ? 'rel-tag-ok' : 'rel-tag-alert'}`}>{concluido(c.cartao) ? 'Concluído no BM' : 'Sem PR'}</span> : c.situacao ? <span className={`rel-tag ${estiloSituacao[c.situacao]}`}>{ROTULO_SITUACAO[c.situacao]}</span> : <span className="text-zinc-600">—</span>}
-                </td>
-                <td className="hidden px-3 py-2 md:table-cell">{c.cartao ? <span className="rel-tag rel-tag-info">{c.cartao.coluna || '—'}</span> : <BmColuna r={registros[soDigitos(c.numero)]?.resumo} />}{reportsAtivos(reportsDoQuadro.get(soDigitos(c.numero))).length > 0 && <span className="rel-tag rel-tag-error mt-1">Report</span>}</td>
-                <td className="hidden px-3 py-2 text-zinc-300 sm:table-cell">{c.cartao ? c.cartao.responsavel || 'Sem responsável' : (c.autores ?? []).join(', ') || '—'}</td>
-                <td className="hidden px-3 py-2 text-zinc-300 lg:table-cell">{c.modulo || '—'}</td>
-                <td className="hidden px-3 py-2 text-zinc-300 sm:table-cell">{c.revision || (previsaoDe(c, previsaoGlobal) ? `previsão ${previsaoDe(c, previsaoGlobal)}` : c.situacao === 'em-correcao' ? 'ainda não saiu' : '—')}</td>
-                <td className="hidden whitespace-nowrap px-3 py-2 text-zinc-400 md:table-cell">{formataIso(c.publicadoEm) || '—'}</td>
-                <td className={semGit ? 'hidden' : 'hidden px-3 py-2 lg:table-cell'}>
-                  <div className="flex flex-wrap gap-1">
-                    {c.prs.length ? c.prs.slice(0, 3).map((p) => (
-                      <span key={p.numero} className="rel-tag rel-tag-info">#{p.numero}</span>
-                    )) : <span className="text-xs text-zinc-600">—</span>}
-                    {c.prs.length > 3 && <span className="text-xs text-zinc-500">+{c.prs.length - 3}</span>}
-                  </div>
-                </td>
-                <td className="hidden px-3 py-2 xl:table-cell"><Selo ok={c.temEvidencia} /></td>
-                <td className="hidden px-3 py-2 xl:table-cell"><Selo ok={c.temPlano} /></td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      <BuscaExterna consulta={busca} semGit={semGit} idsComContexto={idsComContexto} hrefDoChamado={urlChamado.hrefDe} />
     </div>
   );
 }

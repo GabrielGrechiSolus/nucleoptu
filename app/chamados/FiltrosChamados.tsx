@@ -9,6 +9,7 @@ export type AbaChamados = 'todos' | 'em-correcao' | 'corrigidos' | 'regras';
 
 export interface FiltrosTela {
   busca: string;
+  situacao: string;
   cliente: string;
   modulo: string;
   autor: string;
@@ -19,7 +20,7 @@ export interface FiltrosTela {
   regra: Tri;
 }
 
-export const FILTROS_VAZIOS: FiltrosTela = { busca: '', cliente: '', modulo: '', autor: '', revision: '', pr: 'todos', evidencia: 'todos', plano: 'todos', regra: 'todos' };
+export const FILTROS_VAZIOS: FiltrosTela = { busca: '', situacao: '', cliente: '', modulo: '', autor: '', revision: '', pr: 'todos', evidencia: 'todos', plano: 'todos', regra: 'todos' };
 
 const ABAS: { id: AbaChamados; rotulo: string }[] = [
   { id: 'todos', rotulo: 'Todos' },
@@ -28,10 +29,11 @@ const ABAS: { id: AbaChamados; rotulo: string }[] = [
   { id: 'regras', rotulo: 'Regras e orientações' },
 ];
 
-type CampoLista = 'cliente' | 'modulo' | 'autor' | 'revision';
+type CampoLista = 'situacao' | 'cliente' | 'modulo' | 'autor' | 'revision';
 type CampoTri = 'pr' | 'evidencia' | 'plano' | 'regra';
 
 const LISTAS: { campo: CampoLista; rotulo: string; todos: string; opcoes: keyof Props['opcoes'] }[] = [
+  { campo: 'situacao', rotulo: 'Situação', todos: 'Todas', opcoes: 'situacoes' },
   { campo: 'cliente', rotulo: 'Cliente', todos: 'Todos', opcoes: 'clientes' },
   { campo: 'modulo', rotulo: 'Módulo', todos: 'Todos', opcoes: 'modulos' },
   { campo: 'autor', rotulo: 'Autor do PR', todos: 'Todos', opcoes: 'autores' },
@@ -52,7 +54,7 @@ interface Props {
   aba: AbaChamados;
   onAba: (aba: AbaChamados) => void;
   contagem: Record<AbaChamados, number>;
-  opcoes: { clientes: string[]; modulos: string[]; autores: string[]; revisions: string[] };
+  opcoes: { situacoes: string[]; clientes: string[]; modulos: string[]; autores: string[]; revisions: string[] };
   exibidos: number;
   total: number;
   semGit: boolean;

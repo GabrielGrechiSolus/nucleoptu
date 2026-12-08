@@ -1,0 +1,78 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { limpaDadosSalvos } from '../dadosSalvos';
+import { montaChamado } from '../parse';
+import { classificaLinha } from './classifica';
+import PainelFila from './PainelFila';
+
+jest.mock('../atualizaGit', () => ({ tokenDoLogin: jest.fn(async () => 'token-de-teste') }));
+
+const item = (numero: number, titulo: string, operador: string, cliente = 'Cliente A', horas?: number) =>
+  classificaLinha({ numero, titulo, cliente, operador, modalidade: 'SUPORTE TECNICO', status: '', destaque: '', dataAbertura: '2026-12-01' }, new Map(horas === undefined ? [] : [[String(numero), horas]]), Date.parse('2026-12-08'));
+
+const fila = {
+  perfil: 'Núcleo PTU',
+  lidoEm: '2026-12-08T10:00:00Z',
+  avisos: [],
+  itens: [
+    item(570001, 'Erro no envio A400', 'Pessoa Um', 'Cliente A', 1),
+    item(570002, 'Arquivo A400 rejeitado', 'Pessoa Dois', 'Cliente B'),
+    item(570003, 'Telefone no site', 'Pessoa Um'),
+    item(570004, 'Glosa automática indevida', '.PTU'),
+    item(570005, 'Correção no relatório', '.PTU.CORRECAO'),
+  ],
+};
+
+const contexto = montaChamado('560.000-x', { 'REGRA.md': '---\nchamado: 560.000\ncliente: C\nassunto: Ajuste na geração do A400\nsituacao: corrigido\npr: banco#1\n---\n\nTexto.' })!;
+
+describe('verificação da fila no contexto de chamados', () => {
+  let urls: string[] = [];
+  beforeEach(() => {
+    limpaDadosSalvos();
+    urls = [];
+    global.fetch = jest.fn(async (url: unknown) => {
+      urls.push(String(url));
+      return { ok: true, json: async () => fila };
+    }) as unknown as typeof fetch;
+  });
+
+  const abre = async () => {
+    render(<PainelFila contextos={[contexto]} hrefDoContexto={(id) => `/chamados?chamado=${id}`} />);
+    await screen.findByText('PTU A400');
+  };
+  const numeros = () => screen.queryAllByRole('link', { name: /^57000\d/ }).map((a) => a.textContent?.slice(0, 6));
+
+  it('abre nos assuntos repetidos entre operadores, com a correção já registrada', async () => {
+    await abre();
+    expect(numeros()).toEqual(['570001', '570002']);
+    expect(screen.getByRole('link', { name: /560\.000/ }).getAttribute('href')).toBe('/chamados?chamado=560000');
+    expect(screen.getByText('5')).toBeTruthy();
+  });
+
+  it('agrupa por analista ou fila, incluindo todos os operadores', async () => {
+    await abre();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Agrupar por' }), { target: { value: 'operador' } });
+    for (const nome of ['Pessoa Um', 'Pessoa Dois', '.PTU', '.PTU.CORRECAO']) expect(screen.getByRole('heading', { name: new RegExp(`^${nome.replace(/\./g, '\\.')} `) })).toBeTruthy();
+    expect(numeros()).toHaveLength(5);
+  });
+
+  it('filtra por operador, cliente, SLA e texto', async () => {
+    await abre();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Agrupar por' }), { target: { value: 'cliente' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Analista ou fila' }), { target: { value: 'Pessoa Um' } });
+    expect(numeros()).toEqual(['570001', '570003']);
+    fireEvent.change(screen.getByRole('combobox', { name: 'SLA' }), { target: { value: 'ate8' } });
+    expect(numeros()).toEqual(['570001']);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pesquisar na fila' }), { target: { value: 'telefone um' } });
+    expect(numeros()).toEqual(['570003']);
+  });
+
+  it('consulta uma vez, reaproveita e só relê em Atualizar', async () => {
+    await abre();
+    expect(urls).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
+    await screen.findByText('PTU A400');
+    expect(urls).toHaveLength(2);
+  });
+});

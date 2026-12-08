@@ -15,7 +15,7 @@ function Tela({ semGit = false }: { semGit?: boolean }) {
         aba="todos"
         onAba={jest.fn()}
         contagem={{ todos: 10, 'em-correcao': 3, corrigidos: 6, regras: 1 }}
-        opcoes={{ clientes: ['Cliente A', 'Cliente B'], modulos: ['PTU'], autores: ['Pessoa'], revisions: ['100'] }}
+        opcoes={{ situacoes: ['Sem PR'], clientes: ['Cliente A', 'Cliente B'], modulos: ['PTU'], autores: ['Pessoa'], revisions: ['100'] }}
         exibidos={4}
         total={10}
         semGit={semGit}
@@ -35,7 +35,7 @@ describe('filtros do contexto de chamados', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getByText('4 de 10 chamados')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
-    expect(screen.getAllByRole('combobox')).toHaveLength(8);
+    expect(screen.getAllByRole('combobox')).toHaveLength(9);
     expect(screen.getByRole('button', { name: 'Filtros' }).getAttribute('aria-expanded')).toBe('true');
   });
 
@@ -68,6 +68,6 @@ describe('filtros do contexto de chamados', () => {
     render(<Tela semGit />);
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
     expect(screen.queryByRole('combobox', { name: 'Tem PR' })).toBeNull();
-    expect(screen.getAllByRole('combobox')).toHaveLength(7);
+    expect(screen.getAllByRole('combobox')).toHaveLength(8);
   });
 });
