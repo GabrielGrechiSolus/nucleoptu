@@ -10,7 +10,7 @@ import type { Chamado } from '../parse';
 import type { CartaoQuadro } from '../bmQuadro';
 import { DIAS_ANTIGO, LIMITE_FILA, ROTULO_BOMBA, bombasDe, fechadosNoBm, soNoBm, type Bomba } from './bombas';
 import { consultaRelatus } from '../relatusApi';
-import { COR_FAIXA, ROTULO_FAIXA, ROTULO_LOCAL, agrupa, assuntoDe, gruposRepetidos, type Agrupamento, type ItemFila } from './classifica';
+import { COR_FAIXA, DESTAQUE_RELATUS, ROTULO_FAIXA, ROTULO_LOCAL, agrupa, assuntoDe, gruposRepetidos, type Agrupamento, type ItemFila } from './classifica';
 
 interface Fila {
   perfil: string;
@@ -264,6 +264,7 @@ export default function PainelFila({ contextos, cartoes = [], hrefDoContexto }: 
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
                         {bombasDe(i, diasAntigo, fechados).map((b) => <span key={b} className="rel-tag rel-tag-error"><Bomb size={12} />{ROTULO_BOMBA[b]}</span>)}
+                        {i.destaque && <span className="rel-tag" style={{ background: DESTAQUE_RELATUS[i.destaque].cor, color: '#000' }}>{DESTAQUE_RELATUS[i.destaque].rotulo}</span>}
                         {comSla && <span className={`rel-tag ${COR_FAIXA[i.faixa]}`}>{ROTULO_FAIXA[i.faixa]}{i.horas !== null && i.horas > 0 ? ` · ${horas(i.horas)}` : ''}</span>}
                         {i.triagem && <span className="rel-tag rel-tag-alert">{i.triagem}</span>}
                         {i.local === 'correcao' && <span className="rel-tag rel-tag-alert">Pronto para corrigir</span>}

@@ -28,6 +28,7 @@ export interface ItemFila {
   horas: number | null;
   dias: number | null;
   aguardandoCliente: boolean;
+  destaque: string;
   assunto: string;
 }
 
@@ -49,6 +50,15 @@ export const ROTULO_FAIXA: Record<Faixa, string> = {
 };
 
 export const COR_FAIXA: Record<Faixa, string> = { vencido: 'rel-tag-error', ate8: 'rel-tag-error', ate24: 'rel-tag-alert', mais24: 'rel-tag-ok', pausado: 'rel-tag-info', sem: '' };
+
+export const DESTAQUE_RELATUS: Record<string, { rotulo: string; cor: string }> = {
+  AGUARDANDO_RETORNO_CLIENTE: { rotulo: 'Aguardando retorno do cliente', cor: '#CEE7FF' },
+  AGUARDANDO_HOMOLOGACAO: { rotulo: 'Aguardando homologação do cliente', cor: '#6AB5FF' },
+  SERVIDOR_PARADO: { rotulo: 'Servidor parado', cor: '#8000FF' },
+  AGUARDANDO_APROVACAO: { rotulo: 'Aguardando aprovação/orçamento', cor: '#55FFAA' },
+  NAO_VISUALIZADO: { rotulo: 'Atendimento não lido/visualizado', cor: '#FFE066' },
+  MODULO_PARADO: { rotulo: 'Módulo parado', cor: '#F80774' },
+};
 
 const ORDEM_FAIXA: Faixa[] = ['vencido', 'ate8', 'ate24', 'mais24', 'pausado', 'sem'];
 
@@ -121,6 +131,7 @@ export function classificaLinha(l: LinhaRelatusFila, sla: Map<string, number>, a
     horas,
     dias: Number.isFinite(abertura) ? Math.max(0, Math.floor((agora - abertura) / 86_400_000)) : null,
     aguardandoCliente,
+    destaque: DESTAQUE_RELATUS[l.destaque] ? l.destaque : '',
     assunto: assuntoDe(l.titulo),
   };
 }

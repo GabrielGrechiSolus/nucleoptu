@@ -68,6 +68,15 @@ describe('verificação da fila no contexto de chamados', () => {
     expect(numeros()).toEqual(['570003']);
   });
 
+  it('mostra o status do Relatus com a cor da legenda', async () => {
+    const itens = fila.itens.map((i) => (i.numero === '570001' ? { ...i, destaque: 'AGUARDANDO_HOMOLOGACAO' } : i));
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ ...fila, itens }) })) as unknown as typeof fetch;
+    await abre();
+    const status = screen.getByText('Aguardando homologação do cliente');
+    expect(status.style.background).toBe('rgb(106, 181, 255)');
+    expect(screen.getAllByText(/Aguardando|Servidor parado|Módulo parado|não lido/)).toHaveLength(1);
+  });
+
   it('sem permissão no SLA, esconde filtro, agrupamento e indicadores de SLA', async () => {
     global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ ...fila, sla: false }) })) as unknown as typeof fetch;
     await abre();

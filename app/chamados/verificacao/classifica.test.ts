@@ -33,6 +33,11 @@ describe('verificação da fila de suporte', () => {
     expect(horasDoSla(undefined)).toBeNull();
   });
 
+  it('guarda o destaque do Relatus e ignora valor desconhecido', () => {
+    expect(linha(1, { destaque: 'SERVIDOR_PARADO' }).destaque).toBe('SERVIDOR_PARADO');
+    expect(linha(1, { destaque: 'OUTRO' }).destaque).toBe('');
+  });
+
   it('calcula há quantos dias está aberto', () => {
     expect(linha(1).dias).toBe(7);
     expect(linha(1, { dataAbertura: '' }).dias).toBeNull();
