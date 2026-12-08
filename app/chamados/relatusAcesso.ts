@@ -1,16 +1,19 @@
-// Quem enxerga o Web Relatus, na tela e na API. Para liberar outras pessoas, defina
-// NEXT_PUBLIC_RELATUS_USUARIOS (e-mails separados por vírgula) e publique de novo.
-const PADRAO = 'gabriel.grechi@solus.inf.br';
+const TITULAR = 'gabriel.grechi@solus.inf.br';
+const DOMINIO = '@solus.inf.br';
+
+const normaliza = (email: string | null | undefined) => (email ?? '').trim().toLowerCase();
+
+const naLista = (email: string, lista: string) => lista.split(',').some((e) => normaliza(e) === email);
 
 export function podeVerRelatus(email: string | null | undefined, lista: string | undefined = process.env.NEXT_PUBLIC_RELATUS_USUARIOS): boolean {
-  const alvo = (email ?? '').trim().toLowerCase();
+  const alvo = normaliza(email);
   if (!alvo) return false;
-  return (lista?.trim() || PADRAO).split(',').some((e) => e.trim().toLowerCase() === alvo);
+  return lista?.trim() ? naLista(alvo, lista) : alvo.endsWith(DOMINIO);
 }
 
-// Cronograma tem lista própria: liberar a agenda de alguém não libera os chamados do Relatus.
-// Para liberar, defina NEXT_PUBLIC_CRONOGRAMA_USUARIOS (e-mails separados por vírgula) e publique de novo.
-export const podeVerCronograma = (email: string | null | undefined): boolean => podeVerRelatus(email, process.env.NEXT_PUBLIC_CRONOGRAMA_USUARIOS ?? '');
+export function podeVerCronograma(email: string | null | undefined): boolean {
+  const alvo = normaliza(email);
+  return Boolean(alvo) && naLista(alvo, process.env.NEXT_PUBLIC_CRONOGRAMA_USUARIOS?.trim() || TITULAR);
+}
 
-// Dono do operador configurado no servidor: só para ele a agenda pode ser achada pelo nome do operador.
-export const ehTitularRelatus = (email: string | null | undefined): boolean => (email ?? '').trim().toLowerCase() === PADRAO;
+export const ehTitularRelatus = (email: string | null | undefined): boolean => normaliza(email) === TITULAR;

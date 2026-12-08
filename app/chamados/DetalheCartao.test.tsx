@@ -40,7 +40,7 @@ describe('detalhe do cartão sem PR', () => {
   });
 
   it('para os demais não há aba nem consulta', () => {
-    mockEmail = 'outra@solus.inf.br';
+    mockEmail = 'outra@exemplo.com';
     abre();
     expect(screen.queryByRole('button', { name: /Relatus|Cartão$/ })).toBeNull();
     expect(mockPainel).not.toHaveBeenCalled();

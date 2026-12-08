@@ -38,7 +38,7 @@ describe('verificação da fila no contexto de chamados', () => {
 
   const abre = async () => {
     render(<PainelFila contextos={[contexto]} hrefDoContexto={(id) => `/chamados?chamado=${id}`} />);
-    await screen.findByText('PTU A400');
+    await screen.findByRole('heading', { name: /^PTU A400/ });
   };
   const numeros = () => screen.queryAllByRole('link', { name: /^57000\d/ }).map((a) => a.textContent?.slice(0, 6));
 
@@ -46,7 +46,7 @@ describe('verificação da fila no contexto de chamados', () => {
     await abre();
     expect(numeros()).toEqual(['570001', '570002']);
     expect(screen.getByRole('link', { name: /560\.000/ }).getAttribute('href')).toBe('/chamados?chamado=560000');
-    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /chamados abertos/ }).textContent).toContain('5');
   });
 
   it('agrupa por analista ou fila, incluindo todos os operadores', async () => {
@@ -68,6 +68,16 @@ describe('verificação da fila no contexto de chamados', () => {
     expect(numeros()).toEqual(['570003']);
   });
 
+  it('sem permissão no SLA, esconde filtro, agrupamento e indicadores de SLA', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ ...fila, sla: false }) })) as unknown as typeof fetch;
+    await abre();
+    expect(screen.queryByRole('combobox', { name: 'SLA' })).toBeNull();
+    expect(screen.queryByRole('option', { name: 'SLA' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /SLA vencido/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /SLA estourado/ })).toBeNull();
+    expect(screen.queryByText('Fora da tela SLA')).toBeNull();
+  });
+
   it('com a fila salva vencida, mostra na hora e atualiza por trás', async () => {
     let agora = Date.now();
     const relogio = jest.spyOn(Date, 'now').mockImplementation(() => agora);
@@ -76,7 +86,7 @@ describe('verificação da fila no contexto de chamados', () => {
     agora += 20 * 60_000;
     global.fetch = jest.fn(() => new Promise(() => undefined)) as unknown as typeof fetch;
     render(<PainelFila contextos={[contexto]} hrefDoContexto={(id) => id} />);
-    expect(await screen.findByText('PTU A400')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^PTU A400/ })).toBeTruthy();
     expect(screen.getByText(/A lista abaixo é a última salva/)).toBeTruthy();
     relogio.mockRestore();
   });
@@ -85,7 +95,7 @@ describe('verificação da fila no contexto de chamados', () => {
     await abre();
     expect(urls).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
-    await screen.findByText('PTU A400');
+    await screen.findByRole('heading', { name: /^PTU A400/ });
     expect(urls).toHaveLength(2);
   });
 });

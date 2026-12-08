@@ -120,7 +120,7 @@ describe('Web Relatus: descritivo, mensagens, anexos e documentos', () => {
   });
 
   it('para outros usuários, anexos e arquivos também respondem 404', async () => {
-    mockEmail = 'outra@solus.inf.br';
+    mockEmail = 'outra@exemplo.com';
     simula({});
     expect((await chama('./anexos/route', 'numero=568361&mensagem=7')).status).toBe(404);
     expect((await chama('./arquivo/route', 'numero=568361&anexo=3')).status).toBe(404);

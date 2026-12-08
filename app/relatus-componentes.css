@@ -348,3 +348,16 @@ html .rel-com-botao .rel-input { padding-right: 40px; }
 .rel-box-flat.indicador:hover { border-color: var(--rel-primary); }
 .indicador strong { color: var(--rel-primary); font-size: 1.6rem; line-height: 1.1; }
 .indicador span { color: var(--rel-muted); font-size: 0.78rem; }
+.indicador.bomba strong { display: flex; align-items: center; gap: 8px; color: var(--rel-muted); }
+.rel-box-flat.indicador.bomba-armada { border-color: var(--rel-error); background: var(--rel-error-soft); }
+.indicador.bomba-armada strong { color: var(--rel-error); }
+.rel-box-flat.indicador.bomba-escolhida { box-shadow: 0 0 0 2px var(--rel-error); }
+.bomba-fila { display: flex; align-items: center; gap: 10px; color: var(--rel-error); }
+.bomba-pulsa { animation: bomba-pulsa 1.2s ease-in-out infinite; }
+@keyframes bomba-pulsa { 50% { transform: scale(1.18) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .bomba-pulsa { animation: none; } }
+.contador-grupo { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--rel-line); border-radius: 999px; background: var(--rel-surface); color: var(--rel-text); font-size: 0.78rem; cursor: pointer; }
+.contador-grupo:hover { border-color: var(--rel-primary); }
+.contador-grupo-ativo { border-color: var(--rel-primary); background: var(--rel-primary-soft); color: var(--rel-primary); font-weight: 600; }
+.contador-total { display: inline-flex; min-width: 20px; justify-content: center; padding: 0 6px; border-radius: 999px; background: var(--rel-primary-soft); color: var(--rel-primary); font-weight: 600; }
+.contador-bomba { display: inline-flex; align-items: center; gap: 3px; color: var(--rel-error); font-weight: 600; }

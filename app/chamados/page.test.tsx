@@ -34,6 +34,7 @@ jest.mock('../components/AtualizaAoEntrar', () => ({ EVENTO_DADOS_ATUALIZADOS: '
 jest.mock('../busca/BuscaExterna', () => ({ __esModule: true, default: () => null }));
 jest.mock('../AuthContext', () => ({ useAuth: () => ({ user: { email: mockEmail } }) }));
 jest.mock('./verificacao/PainelFila', () => ({ __esModule: true, default: () => <div>Painel da fila</div> }));
+jest.mock('./analise/PainelAnalise', () => ({ __esModule: true, default: () => <div>Painel da análise</div> }));
 jest.mock('../components/TelaDetalhe', () => ({
   __esModule: true,
   default: () => null,
@@ -96,6 +97,7 @@ describe('contexto de chamados: sem PR na própria lista', () => {
     const { unmount } = render(<ChamadosPage />);
     await screen.findByText('Cartão sem PR em andamento');
     expect(screen.queryByRole('button', { name: 'Verificação da fila' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Análise' })).toBeNull();
     unmount();
     mockEmail = 'gabriel.grechi@solus.inf.br';
     render(<ChamadosPage />);
@@ -104,6 +106,9 @@ describe('contexto de chamados: sem PR na própria lista', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verificação da fila' }));
     expect(screen.getByText('Painel da fila')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Análise' }));
+    expect(screen.getByText('Painel da análise')).toBeTruthy();
+    expect(screen.queryByText('Painel da fila')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Contextos' }));
     expect(screen.getByRole('table')).toBeTruthy();
     mockEmail = 'outra@exemplo.com';

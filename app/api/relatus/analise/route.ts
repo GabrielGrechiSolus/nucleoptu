@@ -1,0 +1,66 @@
+import { NextResponse } from 'next/server';
+import { podeVerRelatus } from '../../../chamados/relatusAcesso';
+import { fechadosPorAnalistaDe, mesesValidos, periodoDe, totalFechadoDe, type Analise } from '../../../chamados/analise/calcula';
+import { leAtendimentos, leOperadores, linhaDe, perfilDoOperador } from '../_atendimentos';
+import { BASE, autorizaRelatus, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
+import { comTokenRelatus } from '../_sessao';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const POR_PAGINA = 100;
+
+export async function GET(req: Request) {
+  const pedido = await autorizaRelatus(req, (email) => podeVerRelatus(email));
+  if (pedido instanceof NextResponse) return pedido;
+  const meses = mesesValidos(pedido.params.get('meses'));
+  if (!meses) return recusado('Informe o período: 1, 2, 3 ou 6 meses.', 400);
+  const semConfiguracao = exigeConfiguracao();
+  if (semConfiguracao) return semConfiguracao;
+
+  try {
+    const dados = await comTokenRelatus(BASE, async (token): Promise<Analise | null> => {
+      const perfil = await perfilDoOperador(token);
+      if (!perfil) return null;
+      const agora = new Date();
+      const { inicio, fim, inicioAnterior, fimAnterior } = periodoDe(meses, agora);
+      const avisos: string[] = [];
+      const opcional = <T>(promessa: Promise<T>, aviso: string): Promise<T | null> =>
+        promessa.catch((erro: Error & { status?: number }) => {
+          if (erro.status === 401) throw erro;
+          if (erro.status !== 403) avisos.push(`${aviso} ${erro.message}`);
+          return null;
+        });
+      const relatorio = (nome: string, de: string, ate: string) => buscaJson<unknown>(token, `/v1/relatorios-sustentacao/${nome}?${new URLSearchParams({ perfilId: perfil.id, dataInicio: de, dataFim: ate })}`);
+      const operadores = await leOperadores(token, perfil.id);
+      const [abertos, doPeriodo, padrinhos, fechados, fechadosAntes, abertosAntes] = await Promise.all([
+        leAtendimentos(token, { situacao: 'P', perfilId: perfil.id }, operadores, POR_PAGINA),
+        leAtendimentos(token, { situacao: '', perfilId: perfil.id, dataAberturaInicio: inicio, dataAberturaFim: fim }, operadores, POR_PAGINA),
+        opcional(relatorio('padrinhos', inicio, fim), 'O Relatus não devolveu os fechados por analista.'),
+        opcional(relatorio('chamados-fechados', inicio, fim), 'O Relatus não devolveu o total de fechados.'),
+        opcional(relatorio('chamados-fechados', inicioAnterior, fimAnterior), 'O Relatus não devolveu os fechados do período anterior.'),
+        opcional(
+          buscaJson<{ totalRecords?: unknown }>(token, `/v1/atendimentos/paginate?${new URLSearchParams({ situacao: '', perfilId: perfil.id, dataAberturaInicio: inicioAnterior, dataAberturaFim: fimAnterior, page: '1', perPage: '1' })}${operadores.map((o) => `&${new URLSearchParams({ operador: o })}`).join('')}`),
+          'O Relatus não devolveu os abertos do período anterior.',
+        ),
+      ]);
+      if (!abertos.completo || !doPeriodo.completo) avisos.push('A lista passou do limite de leitura; os totais podem estar menores que os do Relatus.');
+      return {
+        perfil: perfil.nome,
+        inicio,
+        fim,
+        lidoEm: agora.toISOString(),
+        avisos,
+        abertos: abertos.linhas.map(linhaDe),
+        doPeriodo: doPeriodo.linhas.map(linhaDe),
+        fechadosPorAnalista: padrinhos === null ? null : fechadosPorAnalistaDe(padrinhos),
+        fechadosNoPeriodo: totalFechadoDe(fechados),
+        anterior: { abertos: typeof abertosAntes?.totalRecords === 'number' ? abertosAntes.totalRecords : null, fechados: totalFechadoDe(fechadosAntes) },
+      };
+    });
+    return dados ? NextResponse.json(dados) : recusado('Não encontrei o perfil do operador configurado no Relatus.', 404);
+  } catch (erro) {
+    return respostaDeErro(erro, 'Análise não encontrada no Relatus.');
+  }
+}

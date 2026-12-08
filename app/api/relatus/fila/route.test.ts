@@ -44,6 +44,7 @@ describe('fila de suporte do Relatus', () => {
     const corpo = await (await pede()).json();
     expect(corpo.perfil).toBe('Núcleo PTU');
     expect(corpo.avisos).toEqual([]);
+    expect(corpo.sla).toBe(true);
     expect(corpo.itens.map((i: { numero: string; operador: string; horas: number | null }) => [i.numero, i.operador, i.horas])).toEqual([['1', 'Pessoa 1', null], ['2', 'Pessoa 2', 1.5], ['3', 'Pessoa 3', null]]);
     expect(JSON.stringify(corpo)).not.toContain('não deve voltar');
     const lista = chamadas.filter((c) => c.url.pathname.endsWith('/paginate'));
@@ -63,11 +64,12 @@ describe('fila de suporte do Relatus', () => {
     expect(chamadas.some((c) => /pausar|estender/.test(c.url.pathname))).toBe(false);
   });
 
-  it('sem a tela de SLA, mostra a fila e avisa', async () => {
+  it('sem permissão na tela de SLA, mostra a fila sem SLA e sem aviso', async () => {
     simula(true);
     const corpo = await (await pede()).json();
     expect(corpo.itens).toHaveLength(3);
-    expect(corpo.avisos).toEqual(['O Relatus não devolveu o SLA. Relatus respondeu HTTP 403 em /v1/indicadores-menu/sla.']);
+    expect(corpo.sla).toBe(false);
+    expect(corpo.avisos).toEqual([]);
   });
 
   it('quando o Relatus recusa, informa a consulta e o motivo, sem os parâmetros', async () => {

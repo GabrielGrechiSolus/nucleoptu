@@ -25,6 +25,7 @@ import { EVENTO_DADOS_ATUALIZADOS } from '../components/AtualizaAoEntrar';
 import { atencaoDe, concluido, ehReport, reportsAtivos, reportsPorNumero, type CartaoQuadro } from './bmQuadro';
 import DetalheCartao from './DetalheCartao';
 import PainelFila from './verificacao/PainelFila';
+import PainelAnalise from './analise/PainelAnalise';
 import { podeVerRelatus } from './relatusAcesso';
 import { useAuth } from '../AuthContext';
 import { SITUACOES_LISTA, cartoesSemContexto, linhasDosCartoes, situacaoDaLinha, type LinhaLista } from './regrasSemPr';
@@ -138,7 +139,7 @@ function ChamadosPage() {
   const urlVisao = useDetalheNaUrl('visao');
   const { user } = useAuth();
   const comFila = podeVerRelatus(user?.email);
-  const [visaoFila, setVisaoFila] = useState(false);
+  const [visao, setVisao] = useState<'contextos' | 'fila' | 'analise'>('contextos');
   const [quadroLido, setQuadroLido] = useState(false);
   const [agora] = useState(() => Date.now());
   const [previa, setPrevia] = useState<Chamado[] | null>(null);
@@ -203,7 +204,7 @@ function ChamadosPage() {
   }, [urlAba.valor]);
 
   useEffect(() => {
-    if (urlVisao.valor === 'fila') setVisaoFila(true);
+    if (urlVisao.valor === 'fila' || urlVisao.valor === 'analise') setVisao(urlVisao.valor);
   }, [urlVisao.valor]);
 
   const carregaQuadro = useCallback((atualizar = false) => {
@@ -557,8 +558,9 @@ function ChamadosPage() {
 
       {comFila && (
         <div className="rel-tabs rel-tela-abas" role="group" aria-label="Visão">
-          <button type="button" onClick={() => setVisaoFila(false)} aria-pressed={!visaoFila} className={`rel-tab ${visaoFila ? '' : 'rel-tab-active'}`}>Contextos</button>
-          <button type="button" onClick={() => setVisaoFila(true)} aria-pressed={visaoFila} className={`rel-tab ${visaoFila ? 'rel-tab-active' : ''}`}>Verificação da fila</button>
+          {([['contextos', 'Contextos'], ['fila', 'Verificação da fila'], ['analise', 'Análise']] as const).map(([id, rotulo]) => (
+            <button key={id} type="button" onClick={() => setVisao(id)} aria-pressed={visao === id} className={`rel-tab ${visao === id ? 'rel-tab-active' : ''}`}>{rotulo}</button>
+          ))}
         </div>
       )}
 
@@ -600,8 +602,10 @@ function ChamadosPage() {
         </section>
       )}
 
-      {comFila && visaoFila ? (
-        <PainelFila contextos={itens} hrefDoContexto={urlChamado.hrefDe} />
+      {comFila && visao === 'analise' ? (
+        <PainelAnalise />
+      ) : comFila && visao === 'fila' ? (
+        <PainelFila contextos={itens} cartoes={quadro} hrefDoContexto={urlChamado.hrefDe} />
       ) : (
         <>
           <FiltrosChamados

@@ -19,11 +19,40 @@ Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web R
 | Outras filas | demais subfilas |
 | Com analista | operador que é uma pessoa |
 
-SLA: vencido, até 8 h, de 8 a 24 h e acima de 24 h; sem relógio, quem aguarda o cliente fica pausado e os demais "fora da tela SLA".
+SLA: vencido, até 8 h, de 8 a 24 h e acima de 24 h; sem relógio, quem aguarda o cliente fica pausado e os demais "fora da tela SLA". Se o operador não tiver permissão na tela de SLA (HTTP 403), a fila aparece sem aviso e sem o filtro, o agrupamento, os indicadores e a bomba de SLA.
 
 **Assuntos repetidos** são identificados pelo título (regras em `app/chamados/verificacao/classifica.ts`) quando há mais de um operador. Mostram também chamados já corrigidos no mesmo assunto, tirados dos contextos. Confirme abrindo os chamados.
 
 A leitura fica salva no navegador por 10 minutos.
+
+### Contadores e chamados bomba
+
+Há um contador por grupo (clicar mostra só aquele grupo). As bombas são clicáveis e filtram a lista (`app/chamados/verificacao/bombas.ts`):
+
+| Bomba | Regra |
+|---|---|
+| Fila cheia | mais de 130 chamados abertos |
+| SLA estourado | sem tempo restante na tela de SLA |
+| Aberto há muito tempo | acima de 30 dias (ajustável: 15, 30, 60 ou 90) |
+| Fechado no BM, aberto no Relatus | todos os cartões do chamado concluídos ou documentados |
+| Aberto no BM, fora do Relatus | cartão em andamento sem chamado na fila aberta; pode estar fechado ou em outro perfil |
+
+As comparações usam o quadro do BM sincronizado e ignoram os reports.
+
+## Análise
+
+Em **Contexto de chamados > Análise** (mesmos e-mails da Verificação da fila), somente leitura. Abre no período **mensal**; há também bimestral, trimestral e semestral. O período começa no primeiro dia do mês (contando o atual) e vai até hoje; o anterior tem o mesmo número de meses fechados.
+
+| Indicador | Origem |
+|---|---|
+| Pendentes e sem analista | todos os chamados abertos do perfil; sem analista = operador vazio ou fila (`.PTU`, `.PTU.CORRECAO` etc.) |
+| Abertos no período | listagem com `dataAberturaInicio`/`dataAberturaFim`, abertos ou já fechados |
+| Fechados no período | relatório **Chamados fechados** do Relatus (`/v1/relatorios-sustentacao/chamados-fechados`) |
+| Fechados por analista | relatório **Acompanhamento padrinhos** (`/v1/relatorios-sustentacao/padrinhos`) |
+| Por cliente e por modalidade | pendentes e abertos no período |
+| Comparação | abertos e fechados do período anterior |
+
+Se o operador não tiver acesso aos relatórios, os fechados passam a ser contados pelos chamados abertos no período que já saíram da fila aberta, pelo último operador, e a tela avisa. A leitura de cada período fica salva no navegador por 10 minutos.
 
 ## Cronograma
 
@@ -66,4 +95,4 @@ Depois, faça um **Redeploy**. Nunca use `NEXT_PUBLIC_` nessas variáveis. Ao tr
 
 ## Quem enxerga
 
-Só os e-mails de `NEXT_PUBLIC_RELATUS_USUARIOS` (padrão: o titular do operador). As consultas usam o operador configurado: **quem for liberado enxerga os chamados com o acesso dele**.
+Todos os usuários com e-mail `@solus.inf.br` (contas novas precisam confirmar o e-mail). Se `NEXT_PUBLIC_RELATUS_USUARIOS` for definida, **somente** os e-mails dela. Vale para a aba Web Relatus e para a Verificação da fila; o Cronograma tem lista própria. As consultas usam o operador configurado: **todos enxergam chamados, mensagens e anexos com o acesso dele**.

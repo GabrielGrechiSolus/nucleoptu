@@ -23,9 +23,12 @@ describe('Web Relatus restrito', () => {
     delete process.env.NEXT_PUBLIC_RELATUS_USUARIOS;
   });
 
-  it('libera só o usuário definido, sem diferenciar maiúsculas, ou a lista configurada', () => {
+  it('libera os usuários da Solus, sem diferenciar maiúsculas, ou somente a lista configurada', () => {
     expect(podeVerRelatus('Gabriel.Grechi@solus.inf.br', undefined)).toBe(true);
-    expect(podeVerRelatus('outra@solus.inf.br', undefined)).toBe(false);
+    expect(podeVerRelatus('Outra@SOLUS.inf.br', undefined)).toBe(true);
+    expect(podeVerRelatus('outra@exemplo.com', undefined)).toBe(false);
+    expect(podeVerRelatus('outra@solus.inf.br.exemplo.com', undefined)).toBe(false);
+    expect(podeVerRelatus('outra@naosolus.inf.br', undefined)).toBe(false);
     expect(podeVerRelatus('', undefined)).toBe(false);
     expect(podeVerRelatus(undefined, undefined)).toBe(false);
     expect(podeVerRelatus('outra@solus.inf.br', 'a@x.com, outra@solus.inf.br')).toBe(true);
@@ -33,7 +36,7 @@ describe('Web Relatus restrito', () => {
   });
 
   it('para os demais a API responde como se não existisse, sem citar configuração', async () => {
-    mockEmail = 'outra@solus.inf.br';
+    mockEmail = 'outra@exemplo.com';
     const r = await pede();
     expect(r.status).toBe(404);
     expect(JSON.stringify(await r.json())).not.toMatch(/RELATUS_/);
