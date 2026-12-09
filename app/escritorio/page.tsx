@@ -11,6 +11,7 @@ import { Award, BellRing, Building2, Coffee, ExternalLink, HelpCircle, LoaderCir
 import { FaCoffee, FaDesktop, FaUserAstronaut, FaUserCircle, FaUserGraduate, FaUserNinja, FaUserTie } from 'react-icons/fa';
 import Celebracoes from './Celebracoes';
 import LousaEquipe from './LousaEquipe';
+import CenaImersiva from './CenaImersiva';
 import { PRESENCA_VALIDA_MS } from '../presenca';
 import { corresponde } from '../busca/motor';
 
@@ -327,7 +328,7 @@ function EscritorioPage() {
         <div className="rel-section-head"><div><h2 className="font-semibold">Escritório da equipe</h2><p className="rel-desc">{emAtividade} pessoa(s) com presença recente</p></div></div>
         <div className="office-floor mt-4">
       <section className="office-zone office-zone-work"><div className="office-zone-heading"><Building2 size={18}/><div><h3>Planta do escritório</h3><p>Escolha um lugar vazio. Clique no avatar de um colega para abrir uma conversa individual.</p></div></div>
-        <div className="office-plan" aria-label="Planta baixa com três mesas compartilhadas">
+        <CenaImersiva><div className="office-plan" aria-label="Planta baixa com três mesas compartilhadas">
           <div className="office-plan-wall"><span>JANELAS</span><span className="office-plan-plant">🌿</span><span className="office-plan-plant">🌿</span></div>
           <Celebracoes />
           <div className="office-plan-tables">{mesas.map(mesa => <section key={mesa.id} className="office-plan-table-group" aria-label={mesa.nome}>
@@ -337,7 +338,7 @@ function EscritorioPage() {
             {configurandoPlanta && <div className="office-plan-config"><button type="button" className="rel-btn rel-btn-outline rel-btn-sm" disabled={salvandoLayout || mesa.norte >= 12} onClick={() => adicionarCadeira(mesa.id,'norte')}><Plus size={14}/> Cadeira lado N ({mesa.norte})</button><button type="button" className="rel-btn rel-btn-outline rel-btn-sm" disabled={salvandoLayout || mesa.sul >= 12} onClick={() => adicionarCadeira(mesa.id,'sul')}><Plus size={14}/> Cadeira lado S ({mesa.sul})</button></div>}
           </section>)}</div>
           <div className="office-plan-legend"><span><i className="office-legend-dot is-online"/> Presença recente</span><span><i className="office-legend-dot is-offline"/> Offline</span><span>{salvandoAssento ? 'Salvando seu lugar...' : mensagemAssento || (self?.mesaId && self?.assentoId ? `Seu lugar: ${mesas.find(m => m.id === self.mesaId)?.nome || self.mesaId}, ${self.assentoId.split('-').pop()}` : 'Você ainda não escolheu um lugar')}</span></div>
-        </div>
+        </div></CenaImersiva>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="rel-desc">{mesas.length} mesas · {mesas.reduce((t,m) => t + m.norte + m.sul, 0)} lugares</span><div className="flex gap-2"><button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => setConfigurandoPlanta(v => !v)}><Settings2 size={15}/>{configurandoPlanta ? 'Concluir configuração' : 'Configurar lugares'}</button>{configurandoPlanta && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" disabled={salvandoLayout} onClick={adicionarMesa}><Plus size={15}/> Adicionar mesa</button>}</div></div>
         {!desks.some(p => p.mesaId && p.assentoId) && <p className="office-plan-empty">Ainda ninguém escolheu um lugar. Selecione um assento vazio para marcar o seu.</p>}
       </section>
