@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { nivelDe, type NivelRelatorios } from '../../../relatorios/acesso';
 import { ehAdminBase, normalizaEmail, validaNovoUsuario, type NovoUsuario } from '../../../admin/validacao';
 import { ADMINS_BASE, exigeAdmin } from '../../_admin';
 
@@ -11,6 +12,7 @@ export interface UsuarioAdmin {
   nome: string;
   tipo: string;
   admin: boolean;
+  relatorios: NivelRelatorios;
   adminBase: boolean; // administrador pela configuração do servidor (não pode ser removido pela tela)
   inativo: boolean;
   criadoEm: string;
@@ -36,6 +38,7 @@ export async function GET(req: Request) {
         nome: p?.name || u.nome || u.email.split('@')[0],
         tipo: p?.noticeType ?? '',
         admin: adminBase || u.atributos.admin === true,
+        relatorios: nivelDe(u.atributos, adminBase || u.atributos.admin === true),
         adminBase,
         inativo: u.inativo,
         criadoEm: u.criadoEm,

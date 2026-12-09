@@ -9,6 +9,7 @@ import { chamaApi } from '../api';
 import { useAdmin } from '../useAdmin';
 import { ROTULO_PERFIL, TIPOS_PERFIL, SENHA_MINIMA, validaNovoUsuario, validaSenha, type TipoPerfil } from '../validacao';
 import type { UsuarioAdmin } from '../../api/admin/usuarios/route';
+import { NIVEIS, type NivelRelatorios } from '../../relatorios/acesso';
 import CampoBusca from '../../components/CampoBusca';
 import { corresponde } from '../../busca/motor';
 
@@ -100,6 +101,13 @@ function UsuariosAdminPage() {
     if (!r.ok) return setProblema(r.dados.erro ?? 'Não foi possível trocar a senha.');
     toast.success(`Senha de ${u.nome} trocada. As sessões abertas foram encerradas.`);
     setModal(null);
+  };
+
+  const definirRelatorios = async (u: UsuarioAdmin, valor: NivelRelatorios) => {
+    const r = await chamaApi(`/api/admin/usuarios/${u.uid}`, { method: 'PATCH', body: JSON.stringify({ acao: 'relatorios', valor }) });
+    if (!r.ok) return toast.error(r.dados.erro ?? 'Não foi possível salvar o acesso.');
+    toast.success('Acesso aos relatórios salvo.');
+    carregar();
   };
 
   const confirmar = async (u: UsuarioAdmin, acao: 'inativar' | 'ativar' | 'admin-sim' | 'admin-nao') => {
@@ -202,20 +210,26 @@ function UsuariosAdminPage() {
               <SortTh label="E-mail" k="email" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" />
               <SortTh label="Perfil" k="perfil" sort={sort} onSort={toggleSort} className="hidden md:table-cell" />
               <SortTh label="Admin" k="admin" sort={sort} onSort={toggleSort} />
+              <th className="hidden px-3 py-2 text-xs lg:table-cell">Relatórios</th>
               <SortTh label="Situação" k="situacao" sort={sort} onSort={toggleSort} />
               <SortTh label="Último acesso" k="acesso" sort={sort} onSort={toggleSort} className="hidden lg:table-cell" />
               <th className="px-3 py-2 text-right text-xs uppercase">Ações</th>
             </tr>
           </thead>
           <tbody>
-            {carregando && <tr><td colSpan={7} className="rel-empty">Carregando...</td></tr>}
-            {!carregando && !filtrados.length && <tr><td colSpan={7} className="rel-empty">Nenhum usuário.</td></tr>}
+            {carregando && <tr><td colSpan={8} className="rel-empty">Carregando...</td></tr>}
+            {!carregando && !filtrados.length && <tr><td colSpan={8} className="rel-empty">Nenhum usuário.</td></tr>}
             {filtrados.map((u) => (
               <tr key={u.uid} className={`border-t border-zinc-800 ${u.inativo ? 'opacity-60' : ''}`}>
                 <td className="px-3 py-2 font-medium">{u.nome}<div className="text-xs text-zinc-500 sm:hidden">{u.email}</div></td>
                 <td className="hidden px-3 py-2 text-zinc-300 sm:table-cell">{u.email}</td>
                 <td className="hidden px-3 py-2 text-zinc-300 md:table-cell">{ROTULO_PERFIL[u.tipo as TipoPerfil] ?? '—'}</td>
                 <td className="px-3 py-2">{u.admin ? <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-xs text-sky-600">Admin{u.adminBase ? ' (servidor)' : ''}</span> : <span className="text-zinc-600">—</span>}</td>
+                <td className="hidden px-3 py-2 lg:table-cell">
+                  <select aria-label={`Acesso aos relatórios de ${u.nome}`} value={u.relatorios} disabled={u.admin} onChange={(e) => void definirRelatorios(u, e.target.value as NivelRelatorios)} className="rel-input max-w-[200px]">
+                    {NIVEIS.map((n) => <option key={n.valor} value={n.valor}>{n.rotulo}</option>)}
+                  </select>
+                </td>
                 <td className="px-3 py-2"><span className={`rounded px-1.5 py-0.5 text-xs ${u.inativo ? 'bg-zinc-800 text-zinc-500' : 'bg-emerald-500/15 text-emerald-600'}`}>{u.inativo ? 'Inativo' : 'Ativo'}</span></td>
                 <td className="hidden whitespace-nowrap px-3 py-2 text-zinc-400 lg:table-cell">{dataBr(u.ultimoAcesso)}</td>
                 <td className="px-3 py-2">

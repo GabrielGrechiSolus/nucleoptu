@@ -32,13 +32,13 @@ export async function comAcesso<T>(acesso: AcessoRelatus, consulta: (token: stri
   return comTokenRelatus(BASE, consulta);
 }
 
-export async function autorizaRelatus(req: Request, libera: (email: string | undefined) => boolean): Promise<NextResponse | { email: string; params: URLSearchParams; acesso: AcessoRelatus }> {
+export async function autorizaRelatus(req: Request, libera: (email: string | undefined) => boolean): Promise<NextResponse | { email: string; uid: string; params: URLSearchParams; acesso: AcessoRelatus }> {
   const login = await verificaFirebase(req);
   if (!login.ok) return recusado(login.motivo ?? 'Entre no sistema para usar este recurso.', 401);
   if (!libera(login.email)) return recusado('Recurso não encontrado.', 404);
   if (!permite(`relatus:${login.uid}`, 40, 60_000)) return recusado('Muitas consultas ao Relatus. Aguarde um minuto.', 429);
   const pessoal = (req.headers.get('x-relatus-token') ?? '').trim();
-  return { email: login.email ?? '', params: new URL(req.url).searchParams, acesso: { token: JWT.test(pessoal) ? pessoal : '', servidor: ehTitularRelatus(login.email) } };
+  return { email: login.email ?? '', uid: login.uid ?? '', params: new URL(req.url).searchParams, acesso: { token: JWT.test(pessoal) ? pessoal : '', servidor: ehTitularRelatus(login.email) } };
 }
 
 export const exigeConfiguracao = (acesso?: AcessoRelatus): NextResponse | null =>

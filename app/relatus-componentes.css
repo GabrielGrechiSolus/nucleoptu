@@ -361,3 +361,19 @@ html .rel-com-botao .rel-input { padding-right: 40px; }
 .contador-grupo-ativo { border-color: var(--rel-primary); background: var(--rel-primary-soft); color: var(--rel-primary); font-weight: 600; }
 .contador-total { display: inline-flex; min-width: 20px; justify-content: center; padding: 0 6px; border-radius: 999px; background: var(--rel-primary-soft); color: var(--rel-primary); font-weight: 600; }
 .contador-bomba { display: inline-flex; align-items: center; gap: 3px; color: var(--rel-error); font-weight: 600; }
+
+.barras { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.barra-linha { display: grid; grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) 48px; gap: 10px; align-items: center; font-size: 0.85rem; }
+.barra-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-trilho { display: block; height: 10px; border-radius: 5px; background: var(--rel-line); overflow: hidden; }
+.barra-preenchida { display: block; height: 100%; border-radius: 5px; background: var(--rel-primary); }
+.barra-ok { background: #1d9e75; }
+.barra-alerta { background: #ba7517; }
+.barra-erro { background: var(--rel-error); }
+.barra-valor { text-align: right; }
+.variacao-boa { color: #1d7a5a; font-size: 0.78rem; }
+.variacao-ruim { color: var(--rel-error); font-size: 0.78rem; }
+.leituras { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.tag-gravidade { font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.tag-investigar { background: var(--rel-error-soft); color: var(--rel-error); }
+.tag-atencao { background: #faeeda; color: #854f0b; }

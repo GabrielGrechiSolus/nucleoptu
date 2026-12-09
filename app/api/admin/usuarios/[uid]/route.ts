@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
+import { nivelValido } from '../../../../relatorios/acesso';
 import { ehAdminBase, validaSenha } from '../../../../admin/validacao';
 import { ADMINS_BASE, exigeAdmin } from '../../../_admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type Corpo = { acao?: 'senha' | 'inativar' | 'ativar' | 'admin'; senha?: string; valor?: boolean };
+type Corpo = { acao?: 'senha' | 'inativar' | 'ativar' | 'admin' | 'relatorios'; senha?: string; valor?: boolean | string };
 
 // Ações de administração sobre um usuário: trocar a senha, inativar, reativar e conceder ou retirar a permissão de administrador.
 export async function PATCH(req: Request, ctx: { params: Promise<{ uid: string }> }) {
@@ -56,6 +57,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ uid: string }
         if (!valor && ehAdminBase(alvo.email, ADMINS_BASE)) return NextResponse.json({ erro: 'Este administrador vem da configuração do servidor (ADMIN_EMAILS).' }, { status: 400 });
         await contas.atualizar(uid, { atributos: { ...alvo.atributos, admin: valor }, revogarSessoes: true }); // a nova permissão vale no próximo login
         await registra(valor ? 'conceder-admin' : 'retirar-admin');
+        return NextResponse.json({ ok: true });
+      }
+      case 'relatorios': {
+        if (!nivelValido(corpo.valor)) return NextResponse.json({ erro: 'Nível de acesso inválido.' }, { status: 400 });
+        await contas.atualizar(uid, { atributos: { ...alvo.atributos, relatorios: corpo.valor } });
+        await registra('definir-relatorios', { nivel: corpo.valor });
         return NextResponse.json({ ok: true });
       }
       default:

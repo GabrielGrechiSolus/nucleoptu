@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { podeVerRelatus } from '../../../chamados/relatusAcesso';
-import { fechadosPorAnalistaDe, mesesValidos, periodoDe, totalFechadoDe, type Analise } from '../../../chamados/analise/calcula';
+import { fechadosPorAnalistaDe, mesesValidos, periodoDe, totalFechadoDe, type Analise } from '../../../relatorios/analise';
+import { mesmaPessoa } from '../../../relatorios/acesso';
+import { periodoLivre } from '../../../relatorios/indicadores';
+import { nivelDoUsuario } from '../../_nivelRelatorios';
 import { leAtendimentos, leOperadores, linhaDe, perfilDoOperador } from '../_atendimentos';
 import { autorizaRelatus, comAcesso, buscaJson, exigeConfiguracao, recusado, respostaDeErro } from '../_consulta';
 
@@ -13,8 +16,11 @@ const POR_PAGINA = 100;
 export async function GET(req: Request) {
   const pedido = await autorizaRelatus(req, (email) => podeVerRelatus(email));
   if (pedido instanceof NextResponse) return pedido;
+  const { nivel, nome: nomeSistema } = await nivelDoUsuario(pedido.uid, pedido.email);
+  if (nivel === 'nenhum') return recusado('Você não tem acesso aos relatórios. Peça a um administrador.', 403);
   const meses = mesesValidos(pedido.params.get('meses'));
-  if (!meses) return recusado('Informe o período: 1, 2, 3 ou 6 meses.', 400);
+  const livre = periodoLivre(pedido.params.get('inicio') ?? '', pedido.params.get('fim') ?? '');
+  if (!meses && !livre) return recusado('Informe o período: 1, 2, 3 ou 6 meses, ou datas de início e fim (até 400 dias).', 400);
   const semConfiguracao = exigeConfiguracao(pedido.acesso);
   if (semConfiguracao) return semConfiguracao;
 
@@ -23,7 +29,7 @@ export async function GET(req: Request) {
       const perfil = await perfilDoOperador(token);
       if (!perfil) return null;
       const agora = new Date();
-      const { inicio, fim, inicioAnterior, fimAnterior } = periodoDe(meses, agora);
+      const { inicio, fim, inicioAnterior, fimAnterior } = livre ?? periodoDe(meses ?? 1, agora);
       const avisos: string[] = [];
       const opcional = <T>(promessa: Promise<T>, aviso: string): Promise<T | null> =>
         promessa.catch((erro: Error & { status?: number }) => {
@@ -45,15 +51,18 @@ export async function GET(req: Request) {
         ),
       ]);
       if (!abertos.completo || !doPeriodo.completo) avisos.push('A lista passou do limite de leitura; os totais podem estar menores que os do Relatus.');
+      const meu = (operador: string) => nivel === 'todos' || mesmaPessoa(operador, nomeSistema, pedido.email);
+      const filtra = <T,>(lista: T[], operador: (x: T) => string) => lista.filter((x) => meu(operador(x)));
       return {
+        restrito: nivel !== 'todos',
         perfil: perfil.nome,
         inicio,
         fim,
         lidoEm: agora.toISOString(),
         avisos,
-        abertos: abertos.linhas.map(linhaDe),
-        doPeriodo: doPeriodo.linhas.map(linhaDe),
-        fechadosPorAnalista: padrinhos === null ? null : fechadosPorAnalistaDe(padrinhos),
+        abertos: filtra(abertos.linhas.map(linhaDe), (l) => l.operador),
+        doPeriodo: filtra(doPeriodo.linhas.map(linhaDe), (l) => l.operador),
+        fechadosPorAnalista: padrinhos === null ? null : filtra(fechadosPorAnalistaDe(padrinhos), (c) => c.nome),
         fechadosNoPeriodo: totalFechadoDe(fechados),
         anterior: { abertos: typeof abertosAntes?.totalRecords === 'number' ? abertosAntes.totalRecords : null, fechados: totalFechadoDe(fechadosAntes) },
       };

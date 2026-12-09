@@ -1,4 +1,4 @@
-import { classificaLinha, type LinhaRelatusFila } from '../verificacao/classifica';
+import { classificaLinha, type LinhaRelatusFila } from '../chamados/verificacao/classifica';
 
 export const PERIODOS = [
   { meses: 1, rotulo: 'Mensal' },
@@ -17,6 +17,7 @@ export interface Contagem {
 }
 
 export interface Analise {
+  restrito?: boolean;
   perfil: string;
   inicio: string;
   fim: string;

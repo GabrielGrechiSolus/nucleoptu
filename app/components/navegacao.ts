@@ -1,5 +1,6 @@
 import type React from 'react';
-import { Bell, CalendarDays, FolderSearch, Home, LifeBuoy, Link as LinkIcon, ListChecks, MessageCircle, Network, ShieldCheck, Ticket, User, UserCog, Users, Building2 } from 'lucide-react';
+import type { NivelRelatorios } from '../relatorios/acesso';
+import { AlarmClock, BarChart3, Bell, Repeat, UserRound, CalendarDays, FolderSearch, Home, LifeBuoy, Link as LinkIcon, ListChecks, MessageCircle, Network, ShieldCheck, Ticket, User, UserCog, Users, Building2 } from 'lucide-react';
 
 export interface ItemMenu {
   tipo: 'item';
@@ -27,9 +28,21 @@ export interface OpcoesMenu {
   admin: boolean;
   processos: boolean;
   cronograma?: boolean;
+  relatorios?: NivelRelatorios;
 }
 
-export function montaMenu({ admin, processos, cronograma }: OpcoesMenu): NoMenu[] {
+const menuRelatorios = (nivel: NivelRelatorios | undefined): NoMenu[] =>
+  !nivel || nivel === 'nenhum'
+    ? []
+    : [
+        grupo('relatorios', 'Relatórios', BarChart3, true, [
+          ...(nivel === 'todos' ? [item('/relatorios/geral', 'Visão geral', BarChart3, 'text-violet-400'), item('/relatorios/sla', 'SLA e fechamento', AlarmClock, 'text-amber-400')] : []),
+          item('/relatorios/pessoas', nivel === 'todos' ? 'Desempenho por pessoa' : 'Meu desempenho', UserRound, 'text-sky-400'),
+          ...(nivel === 'todos' ? [item('/relatorios/assuntos', 'Assuntos repetidos', Repeat, 'text-rose-400')] : []),
+        ]),
+      ];
+
+export function montaMenu({ admin, processos, cronograma, relatorios }: OpcoesMenu): NoMenu[] {
   return [
     item('/home', 'Início', Home, 'text-sky-400'),
     item('/notice-board', 'Mural', Bell, 'text-rose-400'),
@@ -41,6 +54,7 @@ export function montaMenu({ admin, processos, cronograma }: OpcoesMenu): NoMenu[
       item('/fila', 'Fila de aplicação', ListChecks, 'text-sky-400'),
       ...(processos ? [item('/processos', 'Processos do BM', ListChecks, 'text-emerald-400')] : []),
     ]),
+    ...menuRelatorios(relatorios),
     grupo('apoio', 'Apoio ao atendimento', LifeBuoy, true, [
       item('/client-connections', 'Conexões de clientes', Network, 'text-pink-400'),
       item('/links', 'Links úteis', LinkIcon, 'text-cyan-400'),

@@ -1,4 +1,4 @@
-import { fechadosPorAnalistaDe, mesesValidos, periodoDe, resume, totalFechadoDe, type Analise } from './calcula';
+import { fechadosPorAnalistaDe, mesesValidos, periodoDe, resume, totalFechadoDe, type Analise } from './analise';
 
 const linha = (numero: number, operador: string, cliente = 'Cliente A', modalidade = 'SUPORTE TECNICO') => ({ numero, titulo: `Chamado ${numero}`, cliente, operador, modalidade, status: '', destaque: '', dataAbertura: '2026-12-01' });
 

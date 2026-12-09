@@ -51,6 +51,8 @@ Os contextos entram de duas formas:
 
 **Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). O filtro **Situação** usa os mesmos nomes da coluna: Em correção, Corrigido, Encerrado, Sem PR, Concluído no BM e Sem situação. Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
 
+**Relatórios:** grupo próprio no menu lateral, com visão geral, SLA, desempenho por pessoa e assuntos repetidos. Ver [RELATUS.md](RELATUS.md#relatórios).
+
 **Verificação da fila:** visão ao vivo dos chamados abertos no Relatus, com indicadores, filtros e agrupamento, para usuários liberados. Ver [RELATUS.md](RELATUS.md#verificação-da-fila).
 
 A busca é profunda e há busca ao vivo no GitHub e no BM. Ver [BUSCA.md](BUSCA.md).

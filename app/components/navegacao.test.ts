@@ -16,6 +16,13 @@ describe('menu lateral por assunto', () => {
     expect(hrefs({ admin: true, processos: true })).toEqual(expect.arrayContaining(['/processos', '/admin/usuarios']));
   });
 
+  it('mostra os relatórios conforme o nível definido pelo administrador', () => {
+    const hrefs = (relatorios: 'nenhum' | 'proprio' | 'todos') => itensDoMenu(montaMenu({ admin: false, processos: false, relatorios })).map((i) => i.href).filter((h) => h.startsWith('/relatorios'));
+    expect(hrefs('nenhum')).toEqual([]);
+    expect(hrefs('proprio')).toEqual(['/relatorios/pessoas']);
+    expect(hrefs('todos')).toEqual(['/relatorios/geral', '/relatorios/sla', '/relatorios/pessoas', '/relatorios/assuntos']);
+  });
+
   it('não repete rotas e identifica a rota ativa, inclusive em subrotas', () => {
     const hrefs = itensDoMenu(montaMenu({ admin: true, processos: true })).map((i) => i.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);

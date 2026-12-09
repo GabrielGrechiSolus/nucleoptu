@@ -39,20 +39,22 @@ Há um contador por grupo (clicar mostra só aquele grupo). As bombas são clic�
 
 As comparações usam o quadro do BM sincronizado e ignoram os reports.
 
-## Análise
+## Relatórios
 
-Em **Contexto de chamados > Análise** (mesmos e-mails da Verificação da fila), somente leitura. Abre no período **mensal**; há também bimestral, trimestral e semestral. O período começa no primeiro dia do mês (contando o atual) e vai até hoje; o anterior tem o mesmo número de meses fechados.
+Grupo **Relatórios** no menu lateral (a antiga aba Análise de Contexto de chamados foi retirada). Somente leitura.
 
-| Indicador | Origem |
-|---|---|
-| Pendentes e sem analista | todos os chamados abertos do perfil; sem analista = operador vazio ou fila (`.PTU`, `.PTU.CORRECAO` etc.) |
-| Abertos no período | listagem com `dataAberturaInicio`/`dataAberturaFim`, abertos ou já fechados |
-| Fechados no período | relatório **Chamados fechados** do Relatus (`/v1/relatorios-sustentacao/chamados-fechados`) |
-| Fechados por analista | relatório **Acompanhamento padrinhos** (`/v1/relatorios-sustentacao/padrinhos`) |
-| Por cliente e por modalidade | pendentes e abertos no período |
-| Comparação | abertos e fechados do período anterior |
+| Página | Para decidir | Origem |
+|---|---|---|
+| Visão geral (`/relatorios/geral`) | fluxo do período: pendentes, abertos, fechados, saldo, sem analista, SLA no prazo, frases de leitura e gráficos por cliente e modalidade | análise do período e fila com SLA |
+| SLA e fechamento (`/relatorios/sla`) | % no prazo, vencidos, faixas, pausados, antigos (mais de 30 dias), vencidos por analista e os 15 mais atrasados | fila (`indicadores-menu/sla`) |
+| Desempenho por pessoa (`/relatorios/pessoas`) | em carteira, abertos, fechados e saldo por analista | análise do período |
+| Assuntos repetidos (`/relatorios/assuntos`) | mesmo assunto por pessoa e por cliente; 3 ou mais = atenção, 6 ou mais = investigar a causa | análise do período |
 
-Se o operador não tiver acesso aos relatórios, os fechados passam a ser contados pelos chamados abertos no período que já saíram da fila aberta, pelo último operador, e a tela avisa. A leitura de cada período fica salva no navegador por 10 minutos.
+O período é mensal, bimestral, trimestral, semestral ou **datas livres** (até 400 dias); o período anterior tem o mesmo tamanho. Cada leitura fica salva no navegador por 10 minutos (**Atualizar** força).
+
+**Acesso:** o administrador define em **Gestão de usuários**, coluna *Relatórios*: *Sem acesso*, *Só o próprio desempenho* ou *Todos os relatórios* (administradores veem tudo). O nível fica no cadastro da conta (custom claim `relatorios`) e é conferido no servidor a cada consulta. No nível próprio, o servidor devolve só as linhas da pessoa, comparando o nome do Relatus com o do cadastro (primeiro e último nome). Além do nível, é preciso ter acesso ao Relatus.
+
+Fechados no período vêm dos relatórios do Relatus (`/v1/relatorios-sustentacao/chamados-fechados` e `/padrinhos`). Sem permissão neles, os fechados passam a ser contados pelos chamados abertos no período que já saíram da fila, pelo último operador, e a tela avisa.
 
 ## Cronograma
 

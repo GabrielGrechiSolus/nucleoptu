@@ -2,6 +2,8 @@
 import { esqueceSessaoRelatus } from '../_sessao';
 
 let mockEmail = '';
+let mockNivel = 'todos';
+jest.mock('../../_nivelRelatorios', () => ({ nivelDoUsuario: jest.fn(async () => ({ nivel: mockNivel, nome: 'Pessoa 1' })) }));
 jest.mock('../../_servidor', () => ({
   verificaFirebase: jest.fn(async () => ({ ok: true, email: mockEmail, uid: `uid-${mockEmail}`, token: 't' })),
 }));
@@ -40,6 +42,7 @@ describe('análise de chamados do Relatus', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date('2026-12-08T15:00:00Z'), doNotFake: ['setTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] });
     mockEmail = 'pessoa@solus.inf.br';
+    mockNivel = 'todos';
     process.env.RELATUS_LOGIN = 'OPERADOR.TESTE';
     process.env.RELATUS_SENHA = 'senha-de-teste';
     delete process.env.NEXT_PUBLIC_RELATUS_USUARIOS;
@@ -62,6 +65,30 @@ describe('análise de chamados do Relatus', () => {
     const anterior = chamadas.find((c) => c.url.searchParams.get('perPage') === '1')!;
     expect(['dataAberturaInicio', 'dataAberturaFim'].map((p) => anterior.url.searchParams.get(p))).toEqual(['2026-11-01', '2026-11-30']);
     expect(anterior.url.searchParams.getAll('operador')).toEqual(['Pessoa 1', '.PTU']);
+  });
+
+  it('sem acesso aos relatorios, recusa antes de consultar o Relatus', async () => {
+    mockNivel = 'nenhum';
+    const r = await pede();
+    expect(r.status).toBe(403);
+    expect(chamadas).toEqual([]);
+  });
+
+  it('com acesso so ao proprio desempenho, devolve apenas as linhas da pessoa', async () => {
+    mockNivel = 'proprio';
+    const corpo = await (await pede()).json();
+    expect(corpo.restrito).toBe(true);
+    expect(corpo.abertos.map((l: { numero: string }) => l.numero)).toEqual(['1']);
+    expect(corpo.doPeriodo).toEqual([]);
+    expect(corpo.fechadosPorAnalista).toEqual([]);
+    expect(corpo.fechadosNoPeriodo).toBe(5);
+  });
+
+  it('aceita datas livres e calcula o periodo anterior do mesmo tamanho', async () => {
+    const r = await (await import('./route')).GET(new Request('http://localhost/api/relatus/analise?inicio=2026-12-01&fim=2026-12-10', { headers: { 'x-relatus-token': PESSOAL } }));
+    expect(await r.json()).toMatchObject({ inicio: '2026-12-01', fim: '2026-12-10' });
+    const anterior = chamadas.find((c) => c.url.searchParams.get('perPage') === '1')!;
+    expect(['dataAberturaInicio', 'dataAberturaFim'].map((p) => anterior.url.searchParams.get(p))).toEqual(['2026-11-21', '2026-11-30']);
   });
 
   it('é somente leitura', async () => {
