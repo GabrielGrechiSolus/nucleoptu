@@ -11,7 +11,10 @@ Para não repetir requisições, o que já foi lido é reaproveitado entre as te
 | Permissão da tela de processos | Processos do BM | 10 minutos, só quando permitido | memória |
 | Checks do GitHub | tela do processo | 5 minutos | memória |
 | Revisions publicadas | início | 10 minutos, só sem falhas | memória |
-| Web Relatus | detalhe do chamado | ver `RELATUS.md` | navegador |
+| Web Relatus | detalhe do chamado e consulta em lote | aberto: 30 minutos; concluído: sem prazo (ver `RELATUS.md`) | navegador (localStorage e IndexedDB) |
+| Perfil do GitHub (`git-perfil`) | aba Git do perfil e consulta de PRs | 15 minutos | memória |
+| Avisos do mural (`mural-avisos`) | Mural de avisos | 10 minutos; marcar lido/não lido atualiza a lista sem reler | navegador |
+| Tipo de aviso do usuário | Mural de avisos | 1 hora | navegador |
 
 ## Listas salvas no navegador
 
@@ -34,5 +37,7 @@ Uma vez por dia a lista é relida inteira, para retirar o que foi excluído. Sai
 - **Atualizar dados** (listas) e **Reler do BM** (cartão) forçam uma nova leitura. F5 também relê o que está só em memória.
 
 Alterações feitas por outra pessoa aparecem quando o prazo vence ou ao forçar a leitura. A sincronização automática, a geração pelo Git e a ação de mover cartão sempre leem o estado atual antes de gravar. A gravação no BM relê o cartão no servidor.
+
+O Mural grava de novo no Firestore e relê os avisos ao criar, editar, excluir, ativar ou importar.
 
 Telas em tempo real (`onSnapshot`) não usam esta regra.

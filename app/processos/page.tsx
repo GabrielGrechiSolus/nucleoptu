@@ -20,7 +20,7 @@ import ProcessoTela from './ProcessoTela';
 import { aplicarProcesso, lerProcesso } from './clienteProcesso';
 import Link from 'next/link';
 import { useDetalheNaUrl } from '../components/TelaDetalhe';
-import { EVENTO_DADOS_ATUALIZADOS } from '../components/AtualizaAoEntrar';
+import { EVENTO_DADOS_ATUALIZADOS } from '../components/eventosDados';
 import { permissaoProcessos } from './clienteProcesso';
 import { FILTROS_INICIAIS, filtrosAtivos, passaFiltros, type FiltrosProcessos } from './filtros';
 

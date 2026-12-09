@@ -60,6 +60,7 @@ import {
 import { Dialog } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { corresponde } from '../busca/motor';
+import { avisosSalvos, tipoDoUsuarioSalvo } from "./avisosSalvos";
 
 interface Notice {
   id: string;
@@ -183,12 +184,11 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
     const fetchUserType = async () => {
       if (!user) return;
       try {
-        const userRef = doc(db, "profiles", user.uid);
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-          const data = userSnap.data();
-          setUserType(data.noticeType || "todos");
-        }
+        const tipo = await tipoDoUsuarioSalvo.obtem(user.uid, async () => {
+          const userSnap = await getDoc(doc(db, "profiles", user.uid));
+          return userSnap.exists() ? userSnap.data().noticeType || "todos" : "";
+        });
+        if (tipo) setUserType(tipo as typeof userType);
       } catch (err) {
         console.error("Erro ao buscar tipo de usuário:", err);
       }
@@ -196,12 +196,13 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
     void fetchUserType();
   }, [user]);
 
-  const loadNotices = useCallback(async () => {
+  const loadNotices = useCallback(async (atualizar = false) => {
     try {
+      const loaded = (await avisosSalvos.obtem("todos", async () => {
       const q = query(collection(db, "notices"), orderBy("createdAt", "desc"), limit(FETCH_LIMIT));
       const snap = await getDocs(q);
 
-      const loaded: Notice[] = snap.docs.map((d) => ({
+      return snap.docs.map((d) => ({
         id: d.id,
         title: d.data().title,
         description: d.data().description || "",
@@ -213,7 +214,8 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
         readBy: d.data().readBy || [],
         active: d.data().active !== false,
         target: d.data().target || "todos",
-      }));
+      })) as Notice[];
+      }, atualizar)) as Notice[];
 
       setNotices(loaded);
     } catch (error) {
@@ -253,7 +255,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
       setNewImportance("medium");
       setNewTarget("todos");
       setIsAdding(false);
-      void loadNotices();
+      void loadNotices(true);
     } catch (err) {
       console.error("Erro ao adicionar aviso:", err);
     }
@@ -270,7 +272,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
         target: editTarget,
       });
       setIsEditing(false);
-      void loadNotices();
+      void loadNotices(true);
     } catch (err) {
       console.error("Erro ao editar aviso:", err);
     }
@@ -286,7 +288,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
       await deleteDoc(doc(db, "notices", deleteId));
       setIsDeleting(false);
       setDeleteId("");
-      void loadNotices();
+      void loadNotices(true);
     } catch (err) {
       console.error("Erro ao deletar aviso:", err);
     }
@@ -296,10 +298,22 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
     if (!user) return;
     try {
       await updateDoc(doc(db, "notices", notice.id), { active: !notice.active });
-      void loadNotices();
+      void loadNotices(true);
     } catch (err) {
       console.error("Erro ao alternar ativo:", err);
     }
+  };
+
+  const marcaLocal = (id: string, email: string, lido: boolean) => {
+    setNotices((atuais) => {
+      const novos = atuais.map((n) => {
+        if (n.id !== id) return n;
+        const outros = (n.readBy ?? []).filter((e) => e !== email);
+        return { ...n, readBy: lido ? [...outros, email] : outros };
+      });
+      avisosSalvos.define("todos", novos);
+      return novos;
+    });
   };
 
   const handleMarkAsRead = async (notice: Notice) => {
@@ -307,7 +321,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
     try {
       const noticeRef = doc(db, "notices", notice.id);
       await updateDoc(noticeRef, { readBy: arrayUnion(user.email || "Desconhecido") });
-      void loadNotices();
+      marcaLocal(notice.id, user.email || "Desconhecido", true);
     } catch (err) {
       console.error("Erro ao marcar como lido:", err);
     }
@@ -318,7 +332,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
     try {
       const noticeRef = doc(db, "notices", notice.id);
       await updateDoc(noticeRef, { readBy: arrayRemove(user.email || "Desconhecido") });
-      void loadNotices();
+      marcaLocal(notice.id, user.email || "Desconhecido", false);
     } catch (err) {
       console.error("Erro ao marcar como não lido:", err);
     }
@@ -406,7 +420,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
       }
 
       alert(`Importação concluída: ${created} avisos criados`);
-      void loadNotices();
+      void loadNotices(true);
     } catch (err) {
       console.error("Erro ao importar JSON:", err);
       alert("Erro ao importar JSON. Verifique o formato do arquivo.");

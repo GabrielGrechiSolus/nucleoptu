@@ -1,9 +1,13 @@
+import { gravaCache, leCache } from './cacheLocal';
 import { consultaRelatus } from './relatusApi';
 import { AnexoRelatus, DetalheRelatus } from './relatusDados';
 
 const CHAVE = 'relatus:consultas:v1';
 const VALIDADE_ABERTO_MS = 30 * 60_000;
 const MAXIMO = 30;
+const chaveLocal = (numero: string) => `relatus:${numero}`;
+
+export type EstadoRelatus = 'concluido' | 'valido' | 'vencido' | 'ausente';
 
 export interface ConsultaSalva {
   salvoEm: number;
@@ -32,6 +36,7 @@ function grava(numero: string, consulta: ConsultaSalva): void {
   try {
     window.localStorage.setItem(CHAVE, JSON.stringify(memoria));
   } catch {}
+  void gravaCache(chaveLocal(numero), consulta);
 }
 
 export function limpaRelatusSalvo(): void {
@@ -49,21 +54,39 @@ function aindaVale({ dados, salvoEm }: ConsultaSalva): boolean {
   return Boolean(dados.dataConclusao) || Date.now() - salvoEm < VALIDADE_ABERTO_MS;
 }
 
+async function salvaNoNavegador(numero: string): Promise<ConsultaSalva | null> {
+  const local = consultaSalva(numero);
+  if (local) return local;
+  const guardada = await leCache<ConsultaSalva>(chaveLocal(numero));
+  return guardada?.dados ? guardada : null;
+}
+
+export async function estadoRelatus(numero: string): Promise<EstadoRelatus> {
+  const salva = await salvaNoNavegador(numero);
+  if (!salva) return 'ausente';
+  if (!aindaVale(salva)) return 'vencido';
+  return salva.dados.dataConclusao ? 'concluido' : 'valido';
+}
+
 export function obtemRelatus(numero: string, atualizar = false): Promise<ConsultaSalva> {
-  const salva = consultaSalva(numero);
-  if (!atualizar && salva && aindaVale(salva)) return Promise.resolve(salva);
-  let pedido = emAndamento.get(numero);
-  if (!pedido) {
-    pedido = consultaRelatus<DetalheRelatus>('chamado', { numero })
+  const local = consultaSalva(numero);
+  if (!atualizar && local && aindaVale(local)) return Promise.resolve(local);
+  const emCurso = emAndamento.get(numero);
+  if (emCurso) return emCurso;
+  const pedido = leOuConsulta(numero, atualizar, local).finally(() => emAndamento.delete(numero));
+  emAndamento.set(numero, pedido);
+  return pedido;
+}
+
+async function leOuConsulta(numero: string, atualizar: boolean, local: ConsultaSalva | null): Promise<ConsultaSalva> {
+  const salva = atualizar || local ? local : await salvaNoNavegador(numero);
+  if (!atualizar && salva && aindaVale(salva)) return salva;
+  return consultaRelatus<DetalheRelatus>('chamado', { numero })
       .then((dados) => {
-        const nova = { salvoEm: Date.now(), dados, anexosMensagem: consultaSalva(numero)?.anexosMensagem ?? {} };
+        const nova = { salvoEm: Date.now(), dados, anexosMensagem: salva?.anexosMensagem ?? {} };
         grava(numero, nova);
         return nova;
-      })
-      .finally(() => emAndamento.delete(numero));
-    emAndamento.set(numero, pedido);
-  }
-  return pedido;
+      });
 }
 
 export async function obtemAnexosDaMensagem(numero: string, mensagem: string): Promise<AnexoRelatus[]> {

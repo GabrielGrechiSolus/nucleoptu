@@ -3,6 +3,7 @@
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { invalidaChamados, lerChamados } from './chamadosDados';
 import { contextoMudou } from './contextoMudou';
+import { criaConsultaSalva } from './dadosSalvos';
 import { auth, db } from '../../firebase';
 import { agrupaPorChamado, montaContextoDePrs, type PrevisoesPorPr, type PrGithub, type RevisoesPorPr, type UsuarioGithub } from './github';
 import type { Chamado } from './parse';
@@ -17,7 +18,23 @@ export interface DadosGit {
 
 export const tokenDoLogin = async () => (await (auth.currentUser as unknown as { getIdToken(): Promise<string> } | null)?.getIdToken()) ?? '';
 
-export async function buscaPerfilGit(login: string, dias: number): Promise<{ dados?: DadosGit; erro?: string }> {
+export const VALIDADE_PERFIL_GIT_MS = 15 * 60_000;
+
+const perfisGit = criaConsultaSalva<DadosGit>({ nome: 'git-perfil', validade: () => VALIDADE_PERFIL_GIT_MS, maximo: 6 });
+
+export const invalidaPerfilGit = () => perfisGit.invalida();
+
+export async function buscaPerfilGit(login: string, dias: number, atualizar = false): Promise<{ dados?: DadosGit; erro?: string }> {
+  const chave = `${login.trim().toLowerCase()}|${dias}`;
+  const salvo = perfisGit.ultimo(chave);
+  const salvoEm = perfisGit.salvoEm(chave);
+  if (!atualizar && salvo && salvoEm && Date.now() - salvoEm < VALIDADE_PERFIL_GIT_MS) return { dados: salvo };
+  const lido = await consultaPerfilGit(login, dias);
+  if (lido.dados) perfisGit.define(chave, lido.dados);
+  return lido;
+}
+
+async function consultaPerfilGit(login: string, dias: number): Promise<{ dados?: DadosGit; erro?: string }> {
   try {
     const r = await fetch(`/api/git/perfil?login=${encodeURIComponent(login)}&dias=${dias}`, { headers: { Authorization: `Bearer ${await tokenDoLogin()}` } });
     const corpo = await r.text();
@@ -82,12 +99,29 @@ export interface ResumoGeracao {
   aviso: string;
 }
 
-export async function geraContextosDoGit(dados: DadosGit, onStatus: (texto: string) => void = () => undefined): Promise<ResumoGeracao> {
-  const { grupos, semChamado } = agrupaPorChamado([...dados.abertos, ...dados.fechados]);
+export interface OpcoesGeracao {
+  numeros?: Set<string>;
+  revisoes?: boolean;
+}
+
+const chaveDoPr = (p: { repo: string; numero: number }) => `${p.repo}#${p.numero}`;
+
+export function revisaoJaResolvida(existente: Chamado | undefined, prs: PrGithub[]): boolean {
+  if (!existente?.revision) return false;
+  const conhecidos = new Set((existente.prs ?? []).map((p) => `${p.repo}#${p.numero}`));
+  return prs.filter((p) => p.estado === 'mesclado' && p.repo !== 'TestesIntegracao').every((p) => conhecidos.has(chaveDoPr(p)));
+}
+
+export async function geraContextosDoGit(dados: DadosGit, onStatus: (texto: string) => void = () => undefined, opcoes: OpcoesGeracao = {}): Promise<ResumoGeracao> {
+  const { revisoes: comRevisoes = true, numeros } = opcoes;
+  const agrupado = agrupaPorChamado([...dados.abertos, ...dados.fechados]);
+  const semChamado = agrupado.semChamado;
+  const grupos = new Map([...agrupado.grupos].filter(([numero]) => !numeros || numeros.has(numero.replace(/D/g, ''))));
   const existentes = new Map((await lerChamados(true)).map((c) => [c.id, c]));
   const hoje = new Date().toISOString();
   const por = auth.currentUser?.email ?? '';
-  const aConsultar = [...grupos.values()].flat().filter((p) => p.estado === 'mesclado' && p.repo !== 'TestesIntegracao').map((p) => ({ repo: p.repo, numero: p.numero }));
+  const pendentes = (numero: string, prs: PrGithub[]) => comRevisoes && !revisaoJaResolvida(existentes.get(numero.replace('.', '')), prs);
+  const aConsultar = [...grupos].filter(([numero, prs]) => pendentes(numero, prs)).flatMap(([, prs]) => prs).filter((p) => p.estado === 'mesclado' && p.repo !== 'TestesIntegracao').map((p) => ({ repo: p.repo, numero: p.numero }));
   let revisoes: RevisoesPorPr | undefined = {};
   let previsoes: PrevisoesPorPr | undefined;
   let aviso = '';
@@ -98,7 +132,7 @@ export async function geraContextosDoGit(dados: DadosGit, onStatus: (texto: stri
     previsoes = r.previsoes;
     aviso = r.aviso;
   }
-  const itens = [...grupos].map(([numero, prs]) => montaContextoDePrs(numero, prs, dados.usuario, existentes.get(numero.replace('.', '')) ?? null, hoje, revisoes, previsoes));
+  const itens = [...grupos].map(([numero, prs]) => montaContextoDePrs(numero, prs, dados.usuario, existentes.get(numero.replace('.', '')) ?? null, hoje, pendentes(numero, prs) ? revisoes : undefined, previsoes));
   const alterados = itens.filter((i) => contextoMudou(existentes.get(i.chamado.id), i.chamado));
   for (let i = 0; i < alterados.length; i += 20) {
     const lote = writeBatch(db);

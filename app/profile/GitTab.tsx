@@ -109,7 +109,7 @@ export default function GitTab({ uid, gitUser, onVinculado }: { uid: string; git
       await setDoc(doc(db, 'profiles', uid), { gitUser: d.usuario.login, avatar: fotoDoGit(d.usuario.login, 200), avatarOrigem: 'git' }, { merge: true });
       onVinculado(d.usuario.login);
       avisaPerfilAtualizado();
-      toast.success(`Git vinculado: ${d.usuario.login}. Os contextos são gerados automaticamente.`);
+      toast.success(`Git vinculado: ${d.usuario.login}. Gere os contextos em Chamados > Consultas.`);
     } catch (e) {
       console.error(e);
       setErro('O usuário existe no GitHub, mas não foi possível salvar no seu perfil.');

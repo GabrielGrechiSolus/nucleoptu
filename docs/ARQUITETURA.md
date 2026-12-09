@@ -31,7 +31,7 @@ Next.js 16 (App Router), React 19.2, TypeScript, Tailwind CSS, `lucide-react`, `
 | `app/busca/` | motor de busca e busca ao vivo |
 | `app/processos/` | processo do BM, etapas e automações |
 | `app/escritorio/`, `app/client-connections/`, `app/admin/` | módulos próprios |
-| `app/layout.tsx` | layout raiz: autenticação, atualização automática e presença |
+| `app/layout.tsx` | layout raiz: autenticação e presença |
 | `app/AuthContext.tsx` | sessão; ao sair, apaga as consultas salvas |
 | `app/relatus-componentes.css` | classes `rel-*` e variáveis de cor dos temas |
 | `app/globals.css` | estilos globais e ajustes do tema claro |

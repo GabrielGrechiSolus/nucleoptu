@@ -3,9 +3,12 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import NoticeBoardPage from './page';
 import { collection, getDocs, query, orderBy, limit, doc, getDoc, arrayRemove, updateDoc } from 'firebase/firestore';
 import { auth } from '../../firebase';
+import { avisosSalvos, tipoDoUsuarioSalvo } from './avisosSalvos';
 
 // Mock the withAuth HOC
 jest.mock('../components/withAuth', () => (Component) => Component);
+
+jest.mock('../components/usePessoa', () => ({ usePessoa: () => ({ uid: '', gitUser: '', semGit: true, carregado: false }) }));
 
 // Mock firebase
 jest.mock('../../firebase', () => ({
@@ -61,6 +64,9 @@ const mockNotices = [
 
 describe('NoticeBoardPage', () => {
   beforeEach(() => {
+    avisosSalvos.invalida();
+    tipoDoUsuarioSalvo.invalida();
+    jest.clearAllMocks();
     (collection as jest.Mock).mockReturnValue({});
     (query as jest.Mock).mockReturnValue({});
     (orderBy as jest.Mock).mockReturnValue({});
@@ -92,7 +98,7 @@ describe('NoticeBoardPage', () => {
 
   it('renders the notice and unread counters', async () => {
     render(<NoticeBoardPage />);
-    const descriptionElement = await screen.findByText(/aviso\(s\).*não lidos/i);
+    const descriptionElement = await screen.findByText(/item\(ns\).*não lidos/i);
     expect(descriptionElement).toBeInTheDocument();
   });
 
@@ -105,5 +111,22 @@ describe('NoticeBoardPage', () => {
 
     const unreadButton = screen.getByTitle('Marcar como não lido');
     expect(unreadButton).toBeInTheDocument();
+  });
+
+  it('nao le o Firestore de novo ao voltar para a tela', async () => {
+    const primeira = render(<NoticeBoardPage />);
+    await screen.findByText('Test Notice 1');
+    primeira.unmount();
+    render(<NoticeBoardPage />);
+    await screen.findByText('Test Notice 1');
+    expect(getDocs).toHaveBeenCalledTimes(1);
+    expect(getDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('marcar como nao lido atualiza a lista sem reler os avisos', async () => {
+    render(<NoticeBoardPage />);
+    fireEvent.click(await screen.findByTitle('Marcar como não lido'));
+    await waitFor(() => expect(screen.getByTitle('Marcar como lido')).toBeInTheDocument());
+    expect(getDocs).toHaveBeenCalledTimes(1);
   });
 });

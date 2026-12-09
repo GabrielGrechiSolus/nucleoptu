@@ -44,8 +44,7 @@ Sem isso, a página mostra o aviso de configuração e os botões ficam desligad
 - As rotas do servidor também recusam contas novas sem e-mail confirmado.
 - O texto do e-mail é do Firebase: para deixá-lo em português e com o nome da Solus, ajuste em Firebase Console → Authentication → Templates.
 
-## Atualização automática ao entrar
+## Consultas manuais
 
-- A cada novo login, quem tem usuário Git no perfil (exceto Sustentação) tem os contextos criados e atualizados a partir dos PRs dos últimos 60 dias, já consultando a revision na API da Qualidade.
-- Se a chave do Businessmap estiver no perfil, os cartões dos chamados da pessoa são sincronizados em seguida (só os que mudaram).
+- O sistema não consulta mais o GitHub, o Businessmap nem o Relatus sozinho ao entrar. Cada pessoa roda as consultas em Contexto de chamados > Consultas (BM, Relatus, PRs e Revision), para um chamado, todos ou um período.
 - A "previsão de liberação" das correções ainda sem revision é sempre a próxima depois da última revision publicada na API da Qualidade (maior revision entre os repositórios de `REVISAO_REPOS`).

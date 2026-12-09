@@ -21,10 +21,11 @@ import DetalheChamado from './DetalheChamado';
 import Link from 'next/link';
 import TelaDetalhe, { useDetalheNaUrl, useDetalheNoHistorico } from '../components/TelaDetalhe';
 import { previsaoDe } from './previsao';
-import { EVENTO_DADOS_ATUALIZADOS } from '../components/AtualizaAoEntrar';
+import { EVENTO_DADOS_ATUALIZADOS } from '../components/eventosDados';
 import { atencaoDe, concluido, ehReport, reportsAtivos, reportsPorNumero, type CartaoQuadro } from './bmQuadro';
 import DetalheCartao from './DetalheCartao';
 import PainelFila from './verificacao/PainelFila';
+import ConsultasManuais from './consultas/ConsultasManuais';
 import PainelAnalise from './analise/PainelAnalise';
 import { podeVerRelatus } from './relatusAcesso';
 import { useAuth } from '../AuthContext';
@@ -139,7 +140,7 @@ function ChamadosPage() {
   const urlVisao = useDetalheNaUrl('visao');
   const { user } = useAuth();
   const comFila = podeVerRelatus(user?.email);
-  const [visao, setVisao] = useState<'contextos' | 'fila' | 'analise'>('contextos');
+  const [visao, setVisao] = useState<'contextos' | 'consultas' | 'fila' | 'analise'>('contextos');
   const [quadroLido, setQuadroLido] = useState(false);
   const [agora] = useState(() => Date.now());
   const [previa, setPrevia] = useState<Chamado[] | null>(null);
@@ -204,7 +205,7 @@ function ChamadosPage() {
   }, [urlAba.valor]);
 
   useEffect(() => {
-    if (urlVisao.valor === 'fila' || urlVisao.valor === 'analise') setVisao(urlVisao.valor);
+    if (urlVisao.valor === 'consultas' || urlVisao.valor === 'fila' || urlVisao.valor === 'analise') setVisao(urlVisao.valor);
   }, [urlVisao.valor]);
 
   const carregaQuadro = useCallback((atualizar = false) => {
@@ -556,13 +557,11 @@ function ChamadosPage() {
         </div>
       </header>
 
-      {comFila && (
-        <div className="rel-tabs rel-tela-abas" role="group" aria-label="Visão">
-          {([['contextos', 'Contextos'], ['fila', 'Verificação da fila'], ['analise', 'Análise']] as const).map(([id, rotulo]) => (
-            <button key={id} type="button" onClick={() => setVisao(id)} aria-pressed={visao === id} className={`rel-tab ${visao === id ? 'rel-tab-active' : ''}`}>{rotulo}</button>
-          ))}
-        </div>
-      )}
+      <div className="rel-tabs rel-tela-abas" role="group" aria-label="Visão">
+        {([['contextos', 'Contextos'], ['consultas', 'Consultas'], ...(comFila ? [['fila', 'Verificação da fila'], ['analise', 'Análise']] : [])] as [typeof visao, string][]).map(([id, rotulo]) => (
+          <button key={id} type="button" onClick={() => setVisao(id)} aria-pressed={visao === id} className={`rel-tab ${visao === id ? 'rel-tab-active' : ''}`}>{rotulo}</button>
+        ))}
+      </div>
 
       {msg && <div className="rel-notice">{msg}</div>}
       {erro && <div className="rel-notice rel-notice-error">{erro}</div>}
@@ -602,7 +601,9 @@ function ChamadosPage() {
         </section>
       )}
 
-      {comFila && visao === 'analise' ? (
+      {visao === 'consultas' ? (
+        <ConsultasManuais itens={itens} gitUser={pessoa.gitUser} podeRelatus={comFila} onAtualizou={() => window.dispatchEvent(new Event(EVENTO_DADOS_ATUALIZADOS))} />
+      ) : comFila && visao === 'analise' ? (
         <PainelAnalise />
       ) : comFila && visao === 'fila' ? (
         <PainelFila contextos={itens} cartoes={quadro} hrefDoContexto={urlChamado.hrefDe} />

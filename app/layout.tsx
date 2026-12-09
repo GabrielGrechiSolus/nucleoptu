@@ -5,7 +5,6 @@
  import { ToastContainer } from 'react-toastify';
  import 'react-toastify/dist/ReactToastify.css';
  import { AuthProvider } from "./AuthContext";
-import AtualizaAoEntrar from "./components/AtualizaAoEntrar";
 import PersonalizacaoPresenca from "./components/PersonalizacaoPresenca";
  
  const poppins = Poppins({
@@ -34,7 +33,6 @@ import PersonalizacaoPresenca from "./components/PersonalizacaoPresenca";
        >
          <AuthProvider>
            <ToastContainer theme="light" autoClose={3000} />
-           <AtualizaAoEntrar />
            <PersonalizacaoPresenca />
            {children}
          </AuthProvider>

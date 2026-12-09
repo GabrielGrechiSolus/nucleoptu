@@ -30,7 +30,7 @@ jest.mock('./bmQuadroSync', () => ({ lerQuadroBm: async () => ({ cartoes: mockCa
 jest.mock('./BmPainel', () => ({ __esModule: true, default: () => null, BmColuna: () => null }));
 jest.mock('./DetalheChamado', () => ({ __esModule: true, default: () => null }));
 jest.mock('./DetalheCartao', () => ({ __esModule: true, default: () => null }));
-jest.mock('../components/AtualizaAoEntrar', () => ({ EVENTO_DADOS_ATUALIZADOS: 'x' }));
+jest.mock('../components/eventosDados', () => ({ EVENTO_DADOS_ATUALIZADOS: 'x' }));
 jest.mock('../busca/BuscaExterna', () => ({ __esModule: true, default: () => null }));
 jest.mock('../AuthContext', () => ({ useAuth: () => ({ user: { email: mockEmail } }) }));
 jest.mock('./verificacao/PainelFila', () => ({ __esModule: true, default: () => <div>Painel da fila</div> }));

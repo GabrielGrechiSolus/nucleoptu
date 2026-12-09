@@ -1,7 +1,7 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RelatusPanel from './RelatusPanel';
-import { limpaRelatusSalvo } from './relatusCache';
+import { estadoRelatus, limpaRelatusSalvo } from './relatusCache';
 
 jest.mock('./atualizaGit', () => ({ tokenDoLogin: jest.fn(async () => 'token-de-teste') }));
 
@@ -107,5 +107,19 @@ describe('consulta salva do Web Relatus', () => {
     await waitFor(() => expect(Object.keys(window.localStorage).filter((k) => k.startsWith('relatus'))).toEqual([]));
     await abre();
     expect(consultas()).toBe(2);
+  });
+
+  it('informa o estado de cada chamado salvo', async () => {
+    expect(await estadoRelatus('568361')).toBe('ausente');
+    respostas = [base];
+    await abre();
+    expect(await estadoRelatus('568361')).toBe('valido');
+    agora += 31 * MINUTO;
+    expect(await estadoRelatus('568361')).toBe('vencido');
+    limpaRelatusSalvo();
+    respostas = [{ ...base, dataConclusao: '2026-11-21' }];
+    await abre();
+    agora += 10 * 24 * 60 * MINUTO;
+    expect(await estadoRelatus('568361')).toBe('concluido');
   });
 });

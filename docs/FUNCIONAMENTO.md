@@ -46,7 +46,7 @@ Visão anual da própria agenda do Web Relatus, somente leitura, para os e-mails
 Histórico de cada chamado: situação, revision ou previsão, regra de negócio, PRs, evidências, plano de testes e documentos.
 
 Os contextos entram de duas formas:
-1. **Pelo Git, automaticamente** (ver Rotinas automáticas).
+1. **Pelo Git, manualmente** (ver Consultas manuais).
 2. **Importar contextos:** lê pastas de chamados com arquivos `.md` (modelo em [MODELO_REGRA.md](MODELO_REGRA.md)), pelo seletor de pasta do navegador ou pelo caminho `CONTEXTOS_DIR` em servidor local. Há prévia antes de gravar, e a opção de substituir remove o que não estiver na importação.
 
 **Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). O filtro **Situação** usa os mesmos nomes da coluna: Em correção, Corrigido, Encerrado, Sem PR, Concluído no BM e Sem situação. Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
@@ -89,23 +89,19 @@ Na aba **Web Relatus** do chamado: resumo com status, situação e prioridade, d
 
 ## Rotinas automáticas
 
-### Atualização ao entrar
-Roda para quem tem usuário Git no perfil (exceto Sustentação e contas sem e-mail confirmado), com a aba visível e conexão:
+### Consultas manuais
+Nada é consultado sozinho ao entrar. Em Contexto de chamados > **Consultas**, cada fonte tem o seu botão, na ordem: **1. Businessmap**, **2. Relatus**, **3. PRs** e **4. Revision**. Há também **Consultar tudo, em ordem** e **Parar**.
 
-1. Busca os PRs abertos e os fechados nos últimos 60 dias.
-2. Cria e atualiza os contextos dos chamados citados no título (`tipo/(000.000)-assunto`) e consulta a revision.
-3. Se houver chave do BM no navegador, sincroniza os cartões dos seus chamados e o quadro.
+O escopo vale para todas as fontes: **Um chamado**, **Todos** ou **Período** (datas inicial e final, pela data de atualização do contexto).
 
-| Quando | Regra |
+| Fonte | O que não é lido de novo |
 |---|---|
-| novo login ou vínculo do Git | roda em seguida |
-| com o sistema aberto | a cada hora (verificação a cada minuto e ao voltar para a aba) |
-| depois de uma tentativa | outra só após 5 minutos |
-| execução interrompida | pode bloquear por até 20 minutos |
+| Businessmap | cartão que não mudou; chamado concluído e documentado |
+| Relatus | chamado salvo há menos de 30 minutos; chamado já concluído no Relatus (salvo no navegador, sem prazo) |
+| PRs | perfil do GitHub salvo por 15 minutos; só grava o contexto que mudou |
+| Revision | chamado que já tem revision e cujos PRs mesclados já eram conhecidos |
 
-Só são gravados os contextos que mudaram de verdade; a data automática não conta. O quadro do BM não é sincronizado de novo se alguém o sincronizou há menos de uma hora.
-
-O andamento e o resumo aparecem no canto inferior direito.
+**Ignorar o que está salvo** força a leitura de tudo no escopo escolhido. O Relatus precisa de acesso liberado; o BM, da chave no perfil; os PRs, do usuário do Git no perfil.
 
 ### Previsão de revision
 Correção sem revision recebe como previsão a revision seguinte à última publicada nos repositórios de `REVISAO_REPOS`.
