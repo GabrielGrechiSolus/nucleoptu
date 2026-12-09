@@ -1,6 +1,6 @@
 # Modelo de contexto para a regra de negócio (REGRA.md)
 
-Coloque um arquivo `REGRA.md` dentro da pasta de cada chamado (por exemplo `chamados/568.361-unimed-limeira/REGRA.md`) e use **Contexto de chamados > Importar contextos**.
+Coloque um arquivo `REGRA.md` dentro da pasta de cada chamado (por exemplo `chamados/568.361-unimed-limeira/REGRA.md`) e use **Chamados > Importar chamados**.
 
 O texto deve ser em linguagem de regra de negócio: sem tabela, rotina, branch, commit ou SQL. A regra precisa entender sem abrir o banco ou o Delphi.
 
@@ -73,7 +73,7 @@ pode consultar da próxima vez, sem depender do desenvolvimento.
 ## Como importar
 
 1. Salve os `REGRA.md` nas pastas dos chamados.
-2. No sistema, abra **Contexto de chamados** e clique em **Importar contextos**.
+2. No sistema, abra **Chamados** e clique em **Importar chamados**.
 3. Escolha a pasta que contém as pastas dos chamados (ou informe o caminho, com o sistema rodando na sua máquina) e clique em **Gravar**.
 
 Chamados que já existem são atualizados; nada é apagado. Pastas sem `REGRA.md` continuam aparecendo, só com os dados lidos do `CONTEXTO.md`.

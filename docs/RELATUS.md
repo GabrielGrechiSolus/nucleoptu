@@ -1,6 +1,6 @@
 # Web Relatus
 
-A aba **Web Relatus**, no detalhe do chamado e do cartão sem PR (em Contexto de chamados), busca o atendimento pelo número em `https://relatus.solus.inf.br/api`.
+A aba **Web Relatus**, no detalhe do chamado e do cartão sem PR (em Chamados), busca o atendimento pelo número em `https://relatus.solus.inf.br/api`.
 
 ## O que é mostrado
 
@@ -10,7 +10,7 @@ O HTML do descritivo e das mensagens é exibido como texto simples. Os anexos pa
 
 ## Verificação da fila
 
-Em **Contexto de chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê a lista de operadores e filas do perfil de quem está conectado ao Relatus, consulta os chamados abertos de **todos eles** e a tela de Controle de SLA (até 100 horas, com o perfil informado pela própria tela). Somente leitura: não usa as ações de pausar ou estender SLA.
+Em **Chamados > Verificação da fila** (mesmos e-mails da aba Web Relatus). Lê a lista de operadores e filas do perfil de quem está conectado ao Relatus, consulta os chamados abertos de **todos eles** e a tela de Controle de SLA (até 100 horas, com o perfil informado pela própria tela). Somente leitura: não usa as ações de pausar ou estender SLA.
 
 | Situação | Regra |
 |---|---|
@@ -41,7 +41,7 @@ As comparações usam o quadro do BM sincronizado e ignoram os reports.
 
 ## Relatórios
 
-Grupo **Relatórios** no menu lateral (a antiga aba Análise de Contexto de chamados foi retirada). Somente leitura.
+Grupo **Relatórios** no menu lateral (a antiga aba Análise de Chamados foi retirada). Somente leitura.
 
 | Página | Para decidir | Origem |
 |---|---|---|

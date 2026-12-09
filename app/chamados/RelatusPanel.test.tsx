@@ -2,8 +2,10 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RelatusPanel from './RelatusPanel';
 import { limpaRelatusSalvo } from './relatusCache';
+import { anunciarChamadoRelatus } from '../escritorio/presencaRelatus';
 
 jest.mock('./atualizaGit', () => ({ tokenDoLogin: jest.fn(async () => 'token-de-teste') }));
+jest.mock('../escritorio/presencaRelatus', () => ({ anunciarChamadoRelatus: jest.fn(async () => undefined) }));
 
 const detalhe = {
   numero: '568361',
@@ -44,6 +46,7 @@ describe('painel do Web Relatus', () => {
     expect(screen.queryByText('Retorno 6')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ver mais 2 mensagens' }));
     expect(screen.getByText('Retorno 7')).toBeTruthy();
+    expect(anunciarChamadoRelatus).toHaveBeenCalledWith('568361', 'Ajuste');
   });
 
   it('baixa o anexo do chamado e o de uma mensagem com o nome do arquivo', async () => {

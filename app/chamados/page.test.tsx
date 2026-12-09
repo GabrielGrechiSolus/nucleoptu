@@ -105,7 +105,7 @@ describe('contexto de chamados: sem PR na própria lista', () => {
     expect(screen.getByText('Painel da fila')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Análise' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Contextos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chamados' }));
     expect(screen.getByRole('table')).toBeTruthy();
     mockEmail = 'outra@exemplo.com';
   });

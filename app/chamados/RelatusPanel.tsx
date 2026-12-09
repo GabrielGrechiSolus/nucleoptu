@@ -5,6 +5,7 @@ import { RefreshCw, Search } from 'lucide-react';
 import RelatusDetalhes from './RelatusDetalhes';
 import { ConsultaSalva, consultaSalva, obtemRelatus } from './relatusCache';
 import RelatusResumo from './RelatusResumo';
+import { anunciarChamadoRelatus } from '../escritorio/presencaRelatus';
 
 export default function RelatusPanel({ chamadoInicial }: { chamadoInicial: string }) {
   const [numero, setNumero] = useState(chamadoInicial.replace(/\D/g, ''));
@@ -25,7 +26,9 @@ export default function RelatusPanel({ chamadoInicial }: { chamadoInicial: strin
     setConsulta(consultaSalva(chamado));
     setCarregando(true);
     try {
-      setConsulta(await obtemRelatus(chamado, atualizar));
+      const resultado = await obtemRelatus(chamado, atualizar);
+      setConsulta(resultado);
+      void anunciarChamadoRelatus(chamado, resultado.dados.titulo ?? '');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível consultar o Relatus.');
     } finally {

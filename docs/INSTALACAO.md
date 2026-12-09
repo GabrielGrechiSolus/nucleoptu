@@ -109,7 +109,7 @@ Veja em [Operação](OPERACAO.md#testes) as falhas já conhecidas.
 | Gestão de usuários (administrador) | lista de contas |
 | Perfil > Git > Validar e salvar vínculo | PRs listados e geração automática dos contextos |
 | Perfil > Businessmap | chave validada |
-| Contexto de chamados > chamado > Web Relatus (usuário liberado) | dados do atendimento |
+| Chamados > chamado > Web Relatus (usuário liberado) | dados do atendimento |
 | Chat > assistente | resposta, se `GEMINI_API_KEY` estiver configurada |
 
 Se algo falhar, veja [Solução de problemas](OPERACAO.md#solução-de-problemas).

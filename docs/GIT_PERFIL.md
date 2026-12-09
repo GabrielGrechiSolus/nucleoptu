@@ -27,7 +27,7 @@ Quem vincula o Git passa a usar **automaticamente a foto do GitHub** no cabeçal
 Usuários com o tipo de perfil **Sustentação** (Perfil > Tipo de Aviso Padrão) não têm acesso ao Git:
 
 - Não veem a aba Git nem o campo de usuário Git no perfil.
-- Em **Contexto de chamados** e na **Fila de aplicação** não veem PRs, links ou branches do Git, nem a aba GitHub. Links do GitHub dentro dos documentos aparecem como "[link do Git oculto]".
+- Em **Chamados** e na **Fila de aplicação** não veem PRs, links ou branches do Git, nem a aba GitHub. Links do GitHub dentro dos documentos aparecem como "[link do Git oculto]".
 - Continuam vendo os documentos de apoio: evidência de testes, plano de testes, análise e o texto de regra de negócio.
 - A rota `/api/git/perfil` recusa o perfil Sustentação no servidor (403).
 

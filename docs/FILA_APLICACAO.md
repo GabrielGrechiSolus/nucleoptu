@@ -4,7 +4,7 @@ Algumas correções (em desenvolvimento ou já mescladas) precisam ser **aplicad
 
 ## Fluxo
 
-1. Em **Contexto de chamados**, abra uma correção que tenha PR e use **Vincular chamado**. Informe o número, o cliente e o assunto do chamado que precisou da correção.
+1. Em **Chamados**, abra uma correção que tenha PR e use **Vincular chamado**. Informe o número, o cliente e o assunto do chamado que precisou da correção.
 2. Marque **Pedir aplicação no cliente** para abrir um pedido na fila para o dono do PR. Sem marcar, o chamado fica só vinculado.
 3. O dono do PR (ligado pelo **usuário no Git** do Perfil) vê o pedido em **Fila de aplicação > Para eu aplicar** e muda o status.
 4. Ao marcar **Aplicado**, quem pediu vê o pedido em **Aguardando minha continuidade**, dá continuidade no chamado e conclui.

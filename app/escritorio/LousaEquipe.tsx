@@ -1,245 +1,147 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Check, ListOrdered, Pencil, Plus, RotateCcw, Shuffle, Trash2, X } from 'lucide-react';
-import { useAuth } from '../AuthContext';
+import { useEffect, useMemo, useState } from 'react';
+import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { Check, Cookie, NotebookPen, Plus, Target, Trash2 } from 'lucide-react';
 import { db } from '../../firebase';
-import styles from './LousaEquipe.module.css';
+import { useAuth } from '../AuthContext';
+import { carregarUsuariosNucleo } from '../components/PersonalizacaoPresenca';
+import { ROTULO_ESCOPO, metasDaSemana, motivoSalgadinho, observacoesAtuais, periodoDe, rotuloPeriodo, salgadinhosPendentes, semanaDe, type Escopo, type RegistroLousa } from './lousa';
 
-type PerfilEquipe = { uid: string; nome: string; textoBase: string };
-type RegistroLousa = {
-  id: string;
-  kind: 'profile' | 'manual';
-  sourceId?: string;
-  text?: string;
-  hidden?: boolean;
-  createdBy?: string;
-};
-type CartaoLousa = { id: string; docId: string; kind: 'profile' | 'manual'; sourceId?: string; nome: string; texto: string; createdBy?: string };
+type Pessoa = { uid: string; name: string; email?: string };
 
-const texto = (valor: unknown) => typeof valor === 'string' ? valor.trim() : '';
-
-function hash(valor: string) {
-  let resultado = 2166136261;
-  for (let i = 0; i < valor.length; i++) resultado = Math.imul(resultado ^ valor.charCodeAt(i), 16777619);
-  return resultado >>> 0;
-}
+const ESCOPOS: Escopo[] = ['semana', 'mes', 'ano'];
 
 export default function LousaEquipe() {
   const { user } = useAuth();
-  const [perfis, setPerfis] = useState<PerfilEquipe[]>([]);
   const [registros, setRegistros] = useState<RegistroLousa[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const [pessoas, setPessoas] = useState<Pessoa[]>([]);
+  const [meta, setMeta] = useState('');
+  const [salgadinhoUid, setSalgadinhoUid] = useState('');
+  const [salgadinhoMotivo, setSalgadinhoMotivo] = useState('');
+  const [escopo, setEscopo] = useState<Escopo>('semana');
+  const [observacao, setObservacao] = useState('');
   const [erro, setErro] = useState('');
-  const [modo, setModo] = useState<'baguncado' | 'ordenado'>('baguncado');
-  const [ordem, setOrdem] = useState<string[]>([]);
-  const [semente, setSemente] = useState(1);
-  const [novoTexto, setNovoTexto] = useState('');
-  const [editando, setEditando] = useState<{ id: string; texto: string } | null>(null);
-  const [mostrandoOcultos, setMostrandoOcultos] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const agora = useMemo(() => new Date(), []);
 
   useEffect(() => {
     if (!user) return;
-    const pararPerfis = onSnapshot(collection(db, 'profiles'), (snap) => {
-      const lista = snap.docs.map((d) => {
-        const dados = d.data();
-        const nome = texto(dados.name) || texto(dados.displayName) || texto(dados.email) || 'Usuário';
-        const cargo = texto(dados.role) || texto(dados.cargo) || texto(dados.title) || 'Cargo não informado';
-        const setor = texto(dados.department) || texto(dados.setor) || texto(dados.noticeType) || 'Setor não informado';
-        return { uid: d.id, nome, textoBase: `${nome} \u2014 ${cargo} \u2014 ${setor}` };
-      }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-      setPerfis(lista);
-      setCarregando(false);
-    }, (e) => {
-      setErro(`Não foi possível carregar os perfis (${e.code || 'Firestore'}).`);
-      setCarregando(false);
-    });
-    const pararLousa = onSnapshot(collection(db, 'office_board_entries'), (snap) => {
-      setRegistros(snap.docs.map((d) => ({ id: d.id, ...d.data() } as RegistroLousa)));
-    }, (e) => setErro(`Não foi possível carregar os registros da lousa (${e.code || 'Firestore'}).`));
-    return () => { pararPerfis(); pararLousa(); };
+    void carregarUsuariosNucleo().then(setPessoas).catch(() => setErro('Não foi possível carregar os usuários cadastrados.'));
+    return onSnapshot(collection(db, 'office_celebrations'), (snap) => setRegistros(snap.docs.map((d) => ({ id: d.id, ...d.data() } as RegistroLousa))), (e) => setErro(`Não foi possível carregar a lousa (${e.code}).`));
   }, [user]);
 
-  const registrosPorId = useMemo(() => new Map(registros.map((r) => [r.id, r])), [registros]);
-  const cartoes = useMemo<CartaoLousa[]>(() => {
-    const perfisNaLousa = perfis.flatMap((p) => {
-      const docId = `perfil_${p.uid}`;
-      const registro = registrosPorId.get(docId);
-      if (registro?.hidden) return [];
-      return [{ id: `perfil:${p.uid}`, docId, kind: 'profile' as const, sourceId: p.uid, nome: p.nome, texto: texto(registro?.text) || p.textoBase }];
-    });
-    const manuais = registros.flatMap((r) => r.kind === 'manual' && !r.hidden && texto(r.text)
-      ? [{ id: `manual:${r.id}`, docId: r.id, kind: 'manual' as const, nome: texto(r.text).split(/\s[\u2013\u2014-]\s/, 1)[0].trim() || 'Cadastro manual', texto: texto(r.text), createdBy: r.createdBy }]
-      : []);
-    return [...perfisNaLousa, ...manuais];
-  }, [perfis, registros, registrosPorId]);
+  const autor = () => ({ criadoPor: user?.uid, criadoPorNome: user?.displayName || user?.email || 'Usuário', criadoEm: serverTimestamp() });
 
-  const visiveis = useMemo(() => {
-    if (modo === 'ordenado') return [...cartoes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    const posicao = new Map(ordem.map((id, i) => [id, i]));
-    return [...cartoes].sort((a, b) => (posicao.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (posicao.get(b.id) ?? Number.MAX_SAFE_INTEGER) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  }, [cartoes, modo, ordem]);
-
-  const ocultos = useMemo(() => perfis.filter((p) => registrosPorId.get(`perfil_${p.uid}`)?.hidden), [perfis, registrosPorId]);
-
-  const embaralhar = () => {
-    const ids = cartoes.map((c) => c.id);
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
+  const grava = async (acao: () => Promise<unknown>, falha: string) => {
+    setSalvando(true);
+    setErro('');
+    try {
+      await acao();
+      return true;
+    } catch (e) {
+      setErro(`${falha} (${(e as { code?: string }).code || 'Firestore'}).`);
+      return false;
+    } finally {
+      setSalvando(false);
     }
-    setOrdem(ids);
-    setSemente((valor) => valor + 1);
-    setModo('baguncado');
   };
 
-  const organizar = () => {
-    setModo('ordenado');
-    setOrdem([...cartoes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((c) => c.id));
+  const adicionaMeta = async () => {
+    if (await grava(() => addDoc(collection(db, 'office_celebrations'), { tipo: 'meta-semana', texto: meta.trim(), semana: semanaDe(new Date()), concluida: false, ...autor() }), 'Não foi possível escrever a meta')) setMeta('');
   };
 
-  const gravarEdicao = async (cartao: CartaoLousa) => {
-    if (!user || !editando?.texto.trim()) return;
-    setSalvando(true);
-    setErro('');
-    try {
-      await setDoc(doc(db, 'office_board_entries', cartao.docId), {
-        kind: cartao.kind,
-        ...(cartao.sourceId ? { sourceId: cartao.sourceId } : {}),
-        text: editando.texto.trim(),
-        hidden: false,
-        createdBy: user.uid,
-        updatedBy: user.uid,
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
-      setEditando(null);
-    } catch (e) {
-      setErro(`Não foi possível salvar a edição (${(e as { code?: string })?.code || 'Firestore'}).`);
-    } finally { setSalvando(false); }
+  const adicionaSalgadinho = async () => {
+    const pessoa = pessoas.find((p) => p.uid === salgadinhoUid);
+    if (!pessoa) return;
+    if (await grava(() => addDoc(collection(db, 'office_celebrations'), { tipo: 'salgadinho', texto: salgadinhoMotivo.trim(), participanteUid: pessoa.uid, participanteNome: pessoa.name || pessoa.email || 'Pessoa', salgadoPago: false, ...autor() }), 'Não foi possível registrar o salgadinho')) {
+      setSalgadinhoUid('');
+      setSalgadinhoMotivo('');
+    }
   };
 
-  const adicionar = async () => {
-    if (!user || !novoTexto.trim()) return;
-    setSalvando(true);
-    setErro('');
-    try {
-      await addDoc(collection(db, 'office_board_entries'), {
-        kind: 'manual', text: novoTexto.trim(), hidden: false,
-        createdBy: user.uid, createdAt: serverTimestamp(), updatedBy: user.uid, updatedAt: serverTimestamp(),
-      });
-      setNovoTexto('');
-      setEditando(null);
-    } catch (e) {
-      setErro(`Não foi possível adicionar o cadastro (${(e as { code?: string })?.code || 'Firestore'}).`);
-    } finally { setSalvando(false); }
+  const adicionaObservacao = async () => {
+    if (await grava(() => addDoc(collection(db, 'office_celebrations'), { tipo: 'observacao', texto: observacao.trim(), escopo, periodo: periodoDe(escopo, new Date()), ...autor() }), 'Não foi possível escrever a observação')) setObservacao('');
   };
 
-  const excluir = async (cartao: CartaoLousa) => {
-    if (!user) return;
-    setSalvando(true);
-    setErro('');
-    try {
-      if (cartao.kind === 'manual') await deleteDoc(doc(db, 'office_board_entries', cartao.docId));
-      else await setDoc(doc(db, 'office_board_entries', cartao.docId), {
-        kind: 'profile', sourceId: cartao.sourceId, text: cartao.texto, hidden: true,
-        createdBy: user.uid, updatedBy: user.uid, updatedAt: serverTimestamp(),
-      }, { merge: true });
-    } catch (e) {
-      setErro(`Não foi possível excluir o cadastro (${(e as { code?: string })?.code || 'Firestore'}).`);
-    } finally { setSalvando(false); }
-  };
+  const altera = (r: RegistroLousa, patch: Record<string, unknown>) => grava(() => updateDoc(doc(db, 'office_celebrations', r.id), patch), 'Não foi possível atualizar a lousa');
+  const apaga = (r: RegistroLousa) => grava(() => deleteDoc(doc(db, 'office_celebrations', r.id)), 'Não foi possível apagar da lousa');
+  const podeApagar = (r: RegistroLousa) => r.criadoPor === user?.uid;
 
-  const restaurar = async (perfil: PerfilEquipe) => {
-    if (!user) return;
-    setSalvando(true);
-    setErro('');
-    try {
-      await setDoc(doc(db, 'office_board_entries', `perfil_${perfil.uid}`), {
-        kind: 'profile', sourceId: perfil.uid, text: perfil.textoBase, hidden: false,
-        createdBy: user.uid, updatedBy: user.uid, updatedAt: serverTimestamp(),
-      }, { merge: true });
-    } catch (e) {
-      setErro(`Não foi possível restaurar o perfil (${(e as { code?: string })?.code || 'Firestore'}).`);
-    } finally { setSalvando(false); }
-  };
-
-  const estiloDo = (id: string): CSSProperties => {
-    const valor = hash(`${id}:${semente}`);
-    return {
-      '--chalk-rotation': modo === 'ordenado' ? '0deg' : `${((valor % 71) - 35) / 10}deg`,
-      '--chalk-opacity': modo === 'ordenado' ? 1 : 0.88 + ((valor >>> 8) % 13) / 100,
-      '--chalk-scale': modo === 'ordenado' ? 1 : 0.98 + ((valor >>> 16) % 5) / 100,
-    } as CSSProperties;
-  };
+  const metas = metasDaSemana(registros, agora);
+  const pendentes = salgadinhosPendentes(registros, agora);
+  const observacoes = observacoesAtuais(registros, escopo, agora);
 
   return (
-    <section className="rel-box border border-[var(--rel-line)]" aria-labelledby="lousa-equipe-titulo">
-      <div className={styles.header}>
-        <div>
-          <h2 id="lousa-equipe-titulo" className="font-semibold">Lousa da equipe</h2>
-          <p className="rel-desc">Cadastros do time em texto. Edite a lousa sem alterar os perfis originais.</p>
-        </div>
-        <div className={styles.actions}>
-          <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => setEditando({ id: 'novo', texto: novoTexto })}>
-            <Plus size={15}/> Adicionar
-          </button>
-          <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={embaralhar} disabled={!cartoes.length}>
-            <Shuffle size={15}/> Embaralhar
-          </button>
-          <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={organizar} disabled={!cartoes.length}>
-            <ListOrdered size={15}/> Organizar
-          </button>
-        </div>
-      </div>
-
-      {erro && <p role="alert" className="rel-notice rel-notice-error mt-3">{erro}</p>}
-
-      {editando?.id === 'novo' && (
-        <div className={styles.form}>
-          <label htmlFor="lousa-novo" className="rel-label">Novo cadastro</label>
-          <textarea id="lousa-novo" className="rel-input min-h-20" maxLength={1000} placeholder={'Nome \u2014 Cargo \u2014 Setor'} value={novoTexto} onChange={(e) => setNovoTexto(e.target.value)} />
-          <div className={styles.formActions}>
-            <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => void adicionar()} disabled={salvando || !novoTexto.trim()}><Check size={14}/> Salvar cadastro</button>
-            <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => { setEditando(null); setNovoTexto(''); }}><X size={14}/> Cancelar</button>
+    <section className="office-chalkboard-frame" aria-labelledby="lousa-titulo">
+      <div className="office-chalkboard">
+        <header className="office-chalkboard-head">
+          <div>
+            <h2 id="lousa-titulo"><NotebookPen size={21} /> Lousa da equipe</h2>
+            <p>Metas da semana, salgadinhos pendentes e observações do período.</p>
           </div>
-        </div>
-      )}
+        </header>
+        {erro && <p className="office-chalk-error" role="alert">{erro}</p>}
+        <div className="office-chalk-columns">
+          <section className="office-chalk-group" aria-label="Metas da semana">
+            <h3><Target size={16} />Metas da {rotuloPeriodo('semana', semanaDe(agora))}<span>{metas.length}</span></h3>
+            {!metas.length && <p className="office-chalk-empty">Nenhuma meta para esta semana.</p>}
+            {metas.map((r) => (
+              <article key={r.id} className={`office-chalk-record ${r.concluida ? 'is-done' : ''}`}>
+                <label className="office-chalk-check">
+                  <input type="checkbox" checked={!!r.concluida} onChange={(e) => void altera(r, { concluida: e.target.checked })} aria-label={`Meta cumprida: ${r.texto}`} />
+                  <span>{r.texto}</span>
+                </label>
+                {podeApagar(r) && <button type="button" className="office-chalk-remove" aria-label={`Apagar a meta ${r.texto}`} onClick={() => void apaga(r)}><Trash2 size={13} /></button>}
+              </article>
+            ))}
+            <div className="office-chalk-input-row">
+              <input aria-label="Nova meta da semana" placeholder="Nova meta da semana" maxLength={300} value={meta} onChange={(e) => setMeta(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && meta.trim() && void adicionaMeta()} />
+              <button type="button" disabled={salvando || !meta.trim()} onClick={() => void adicionaMeta()}><Plus size={14} /> Meta</button>
+            </div>
+          </section>
 
-      {carregando ? <p className="rel-empty mt-4">Carregando perfis e registros da lousa…</p> : !visiveis.length ? <p className="rel-empty mt-4">A lousa está vazia. Adicione um cadastro ou confira os perfis disponíveis.</p> : (
-        <div className={`${styles.board} ${modo === 'ordenado' ? styles.ordered : ''}`}>
-          {visiveis.map((cartao) => (
-            <article key={cartao.id} className={styles.card} style={estiloDo(cartao.id)}>
-              {editando?.id === cartao.id ? (
-                <div className={styles.editor}>
-                  <textarea aria-label={`Editar ${cartao.nome}`} className={styles.textarea} maxLength={1000} value={editando.texto} onChange={(e) => setEditando({ ...editando, texto: e.target.value })} />
-                  <div className={styles.formActions}>
-                    <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => void gravarEdicao(cartao)} disabled={salvando || !editando.texto.trim()}><Check size={14}/> Salvar</button>
-                    <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => setEditando(null)}><X size={14}/> Cancelar</button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className={styles.chalk}>{cartao.texto}</p>
-                  <div className={styles.cardActions}>
-                    <span className={styles.source}>{cartao.kind === 'profile' ? 'Perfil' : 'Manual'}</span>
-                    <button type="button" title="Editar texto" aria-label={`Editar ${cartao.nome}`} onClick={() => setEditando({ id: cartao.id, texto: cartao.texto })}><Pencil size={14}/></button>
-                    <button type="button" title={cartao.kind === 'profile' ? 'Ocultar da lousa' : 'Excluir cadastro'} aria-label={`${cartao.kind === 'profile' ? 'Ocultar' : 'Excluir'} ${cartao.nome}`} onClick={() => void excluir(cartao)} disabled={salvando}><Trash2 size={14}/></button>
-                  </div>
-                </>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+          <section className="office-chalk-group" aria-label="Salgadinho pendente">
+            <h3><Cookie size={16} />Salgadinho pendente<span>{pendentes.length}</span></h3>
+            {!pendentes.length && <p className="office-chalk-empty">Ninguém devendo salgadinho.</p>}
+            {pendentes.map((r) => (
+              <article key={r.id} className="office-chalk-record">
+                <h4>{r.participanteNome || 'Equipe'}</h4>
+                <p>{motivoSalgadinho(r)}</p>
+                <button type="button" className="office-chalk-action" onClick={() => void altera(r, { salgadoPago: true, pagoPor: user?.displayName || user?.email || 'Usuário', pagoEm: new Date().toISOString() })}><Check size={14} /> Marcar pago</button>
+              </article>
+            ))}
+            <div className="office-chalk-input-row">
+              <select aria-label="Quem deve o salgadinho" value={salgadinhoUid} onChange={(e) => setSalgadinhoUid(e.target.value)}>
+                <option value="">Quem deve?</option>
+                {pessoas.map((p) => <option key={p.uid} value={p.uid}>{p.name || p.email}</option>)}
+              </select>
+              <input aria-label="Motivo do salgadinho" placeholder="Motivo" maxLength={200} value={salgadinhoMotivo} onChange={(e) => setSalgadinhoMotivo(e.target.value)} />
+              <button type="button" disabled={salvando || !salgadinhoUid} onClick={() => void adicionaSalgadinho()}><Plus size={14} /> Pendente</button>
+            </div>
+          </section>
 
-      {ocultos.length > 0 && <div className={styles.hidden}>
-        <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => setMostrandoOcultos((v) => !v)}>
-          {mostrandoOcultos ? 'Ocultar cadastros removidos' : `Mostrar ${ocultos.length} perfil(is) oculto(s)`}
-        </button>
-        {mostrandoOcultos && <ul>{ocultos.map((perfil) => <li key={perfil.uid}><span>{perfil.nome}</span><button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => void restaurar(perfil)} disabled={salvando}><RotateCcw size={14}/> Restaurar</button></li>)}</ul>}
-      </div>}
+          <section className="office-chalk-group" aria-label="Observações">
+            <h3><NotebookPen size={16} />Observações<span>{observacoes.length}</span></h3>
+            <div className="office-chalk-tabs" role="group" aria-label="Período das observações">
+              {ESCOPOS.map((e) => <button key={e} type="button" aria-pressed={escopo === e} className={escopo === e ? 'is-active' : ''} onClick={() => setEscopo(e)}>{ROTULO_ESCOPO[e]}</button>)}
+            </div>
+            <p className="office-chalk-empty">{rotuloPeriodo(escopo, periodoDe(escopo, agora))}</p>
+            {observacoes.map((r) => (
+              <article key={r.id} className="office-chalk-record">
+                <p>{r.texto}</p>
+                <small>{r.criadoPorNome}</small>
+                {podeApagar(r) && <button type="button" className="office-chalk-remove" aria-label="Apagar a observação" onClick={() => void apaga(r)}><Trash2 size={13} /></button>}
+              </article>
+            ))}
+            <div className="office-chalk-input-row">
+              <input aria-label="Nova observação" placeholder={`Observação da ${ROTULO_ESCOPO[escopo].toLowerCase()}`} maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && observacao.trim() && void adicionaObservacao()} />
+              <button type="button" disabled={salvando || !observacao.trim()} onClick={() => void adicionaObservacao()}><Plus size={14} /> Anotar</button>
+            </div>
+          </section>
+        </div>
+        <footer className="office-chalkboard-foot">Lousa digital do escritório <span>✦ Atualizada em tempo real</span></footer>
+      </div>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import RelatusPanel from './RelatusPanel';
 import { estadoRelatus, limpaRelatusSalvo } from './relatusCache';
 
 jest.mock('./atualizaGit', () => ({ tokenDoLogin: jest.fn(async () => 'token-de-teste') }));
+jest.mock('../escritorio/presencaRelatus', () => ({ anunciarChamadoRelatus: jest.fn(async () => undefined) }));
 
 const base = {
   numero: '568361',

@@ -50,7 +50,7 @@ export function montaMenu({ admin, processos, cronograma, relatorios }: OpcoesMe
     item('/escritorio', 'Escritório virtual', Building2, 'text-teal-400'),
     ...(cronograma ? [item('/cronograma', 'Cronograma', CalendarDays, 'text-violet-400')] : []),
     grupo('chamados', 'Chamados', Ticket, true, [
-      item('/chamados', 'Contexto de chamados', FolderSearch, 'text-teal-400'),
+      item('/chamados', 'Chamados', FolderSearch, 'text-teal-400'),
       item('/fila', 'Fila de aplicação', ListChecks, 'text-sky-400'),
       ...(processos ? [item('/processos', 'Processos do BM', ListChecks, 'text-emerald-400')] : []),
     ]),

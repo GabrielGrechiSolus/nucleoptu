@@ -46,7 +46,7 @@ Sem isso, a página mostra o aviso de configuração e os botões ficam desligad
 
 ## Consultas manuais
 
-- O sistema não consulta mais o GitHub, o Businessmap nem o Relatus sozinho ao entrar. Cada pessoa roda as consultas em Contexto de chamados > Consultas (BM, Relatus, PRs e Revision), para um chamado, todos ou um período.
+- O sistema não consulta mais o GitHub, o Businessmap nem o Relatus sozinho ao entrar. Cada pessoa roda as consultas em Chamados > Consultas (BM, Relatus, PRs e Revision), para um chamado, todos ou um período.
 - A "previsão de liberação" das correções ainda sem revision é sempre a próxima depois da última revision publicada na API da Qualidade (maior revision entre os repositórios de `REVISAO_REPOS`).
 
 ## Acesso aos relatórios

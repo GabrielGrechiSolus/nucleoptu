@@ -488,7 +488,7 @@ function ChamadosPage() {
               <h1 className="rel-title">Modelo de contexto (REGRA.md)</h1>
               <p className="rel-desc">
                 Um arquivo <code>REGRA.md</code> dentro da pasta de cada chamado (por exemplo <code>568.361-unimed-limeira/REGRA.md</code>), escrito em linguagem de regra de negócio.
-                Depois, use “Importar contextos”.
+                Depois, use “Importar chamados”.
               </p>
             </div>
             <button onClick={copiarModelo} className="rel-btn rel-btn-primary"><Copy className="h-4 w-4" /> Copiar modelo</button>
@@ -527,7 +527,7 @@ function ChamadosPage() {
     <div className="rel-page mx-auto max-w-7xl">
       <header className="rel-box flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="rel-title"><FolderSearch className="h-5 w-5" /> Contexto de chamados</h1>
+          <h1 className="rel-title"><FolderSearch className="h-5 w-5" /> Chamados</h1>
           <p className="rel-desc">O que está em correção, o que já foi corrigido (e em qual revision saiu) e as regras que estavam escondidas.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -544,7 +544,7 @@ function ChamadosPage() {
           </Link>
           {importPermitido ? (
             <button onClick={() => setMostraImportar((v) => !v)} className="rel-btn rel-btn-primary">
-              <Upload className="h-4 w-4" /> Importar contextos
+              <Upload className="h-4 w-4" /> Importar chamados
             </button>
           ) : (
             importPermitido === false && (
@@ -557,7 +557,7 @@ function ChamadosPage() {
       </header>
 
       <div className="rel-tabs rel-tela-abas" role="group" aria-label="Visão">
-        {([['contextos', 'Contextos'], ['consultas', 'Consultas'], ...(comFila ? [['fila', 'Verificação da fila']] : [])] as [typeof visao, string][]).map(([id, rotulo]) => (
+        {([['contextos', 'Chamados'], ['consultas', 'Consultas'], ...(comFila ? [['fila', 'Verificação da fila']] : [])] as [typeof visao, string][]).map(([id, rotulo]) => (
           <button key={id} type="button" onClick={() => setVisao(id)} aria-pressed={visao === id} className={`rel-tab ${visao === id ? 'rel-tab-active' : ''}`}>{rotulo}</button>
         ))}
       </div>
@@ -650,7 +650,7 @@ function ChamadosPage() {
                 {!carregando && !filtrados.length && (
                   <tr>
                     <td colSpan={semGit ? 11 : 12} className="rel-empty">
-                      {linhas.length ? 'Nenhum chamado com esses filtros.' : 'Nenhum contexto importado ainda. Use “Importar contextos”.'}
+                      {linhas.length ? 'Nenhum chamado com esses filtros.' : 'Nenhum chamado importado ainda. Use “Importar chamados”.'}
                     </td>
                   </tr>
                 )}

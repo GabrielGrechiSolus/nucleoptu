@@ -5,7 +5,7 @@
 - Nada de modal para detalhe ou formulário grande: o detalhe ocupa a tela, com botão **Voltar**.
 - O detalhe aberto fica na URL, então o link pode ser enviado e o Voltar do navegador funciona:
   - Processos do BM: `?chamado=<número só com dígitos>` ou `?cartao=<id do cartão>`
-  - Contexto de chamados: `?chamado=<id>`, `?modelo=1`, `?aba=regras` e `?cartao=<id do cartão sem PR>`
+  - Chamados: `?chamado=<id>`, `?modelo=1`, `?aba=regras` e `?cartao=<id do cartão sem PR>`
   - Conexões de clientes: `?cliente=<id>`, `?editar=<id>` ou `?editar=novo`
   - Fila de aplicação: `?pedido=<id>`
 - A lista e os filtros continuam montados enquanto o detalhe está aberto; ao voltar, nada se perde.
@@ -22,7 +22,7 @@
 ## Filtros
 
 - Campo de busca com lupa: use o componente `CampoBusca` (`app/components/CampoBusca.tsx`). Não posicione ícone sobre `rel-input` com classes `pl-*` ou `pr-*`: o estilo de `rel-input` tem prioridade, o espaço não é aplicado e o ícone cobre o texto. Para botão dentro do campo, envolva em `rel-com-botao`.
-- No Contexto de chamados, os filtros ficam recolhidos no botão **Filtros** e os ativos aparecem como etiquetas removíveis (`app/chamados/FiltrosChamados.tsx`).
+- Em Chamados, os filtros ficam recolhidos no botão **Filtros** e os ativos aparecem como etiquetas removíveis (`app/chamados/FiltrosChamados.tsx`).
 - Use `<div className="rel-filters">`: grade que quebra por largura mínima de 190px (campos nunca ficam espremidos), uma coluna no celular.
 - A busca leva `rel-filter-wide` (duas colunas); botões ficam em `rel-filter-actions`; caixas de seleção usam `rel-check-inline`.
 - Não limite a largura de `select` com `max-w-*` dentro de `.rel-filters`.

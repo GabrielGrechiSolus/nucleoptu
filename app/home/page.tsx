@@ -2,6 +2,7 @@
 
 import withAuth from '../components/withAuth';
 import RevisionDashboard from './RevisionDashboard';
+import AvisosConvites from './AvisosConvites';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../AuthContext';
@@ -685,6 +686,8 @@ const HomePage = () => {
             </div>
           </div>
         </motion.div>
+
+        <AvisosConvites />
 
         {favoritos.length > 0 && <section className="mb-8 rounded-2xl border border-[var(--rel-line)] bg-[var(--rel-surface)] p-5">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-[var(--rel-text)]"><Star size={18} className="fill-amber-400 text-amber-400"/>Meus menus favoritos</h2>

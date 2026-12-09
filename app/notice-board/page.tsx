@@ -60,7 +60,7 @@ import {
 import { Dialog } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { corresponde } from '../busca/motor';
-import { avisosSalvos, tipoDoUsuarioSalvo } from "./avisosSalvos";
+import { avisosSalvos, leAvisos, leTipoDoUsuario } from "./avisosSalvos";
 
 interface Notice {
   id: string;
@@ -184,10 +184,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
     const fetchUserType = async () => {
       if (!user) return;
       try {
-        const tipo = await tipoDoUsuarioSalvo.obtem(user.uid, async () => {
-          const userSnap = await getDoc(doc(db, "profiles", user.uid));
-          return userSnap.exists() ? userSnap.data().noticeType || "todos" : "";
-        });
+        const tipo = await leTipoDoUsuario(user.uid);
         if (tipo) setUserType(tipo as typeof userType);
       } catch (err) {
         console.error("Erro ao buscar tipo de usuário:", err);
@@ -198,24 +195,7 @@ const targetConfig: Record<NonNullable<Notice["target"]>, { icon: React.ReactNod
 
   const loadNotices = useCallback(async (atualizar = false) => {
     try {
-      const loaded = (await avisosSalvos.obtem("todos", async () => {
-      const q = query(collection(db, "notices"), orderBy("createdAt", "desc"), limit(FETCH_LIMIT));
-      const snap = await getDocs(q);
-
-      return snap.docs.map((d) => ({
-        id: d.id,
-        title: d.data().title,
-        description: d.data().description || "",
-        link: d.data().link || "",
-        type: d.data().type || "texto",
-        importance: d.data().importance || "medium",
-        createdAt: d.data().createdAt || Date.now(),
-        creatorEmail: d.data().creatorEmail,
-        readBy: d.data().readBy || [],
-        active: d.data().active !== false,
-        target: d.data().target || "todos",
-      })) as Notice[];
-      }, atualizar)) as Notice[];
+      const loaded = await leAvisos(atualizar);
 
       setNotices(loaded);
     } catch (error) {

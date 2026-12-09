@@ -34,20 +34,25 @@ Avisos (título, descrição, link, tipo, importância e público) junto com not
 Conversa geral, conversas diretas e salas de reunião, status, elogios e referências a contextos, PRs, cartões do BM, avisos, links e conexões. Há um **assistente** (Gemini) para dúvidas gerais. Ele recebe só o texto da conversa (até 12 mensagens) e não consulta dados do sistema. Não digite nele dados sensíveis, pois o texto é enviado ao Google.
 
 ### Escritório virtual (`/escritorio`)
-- Planta com mesas e lugares, presença e o que cada pessoa está fazendo.
-- Sala de reunião, copa (pausa) e convites para café.
-- Pedidos de ajuda, com vínculo opcional a chamado, PR ou cartão.
-- Lousa da equipe e celebrações. A **meta de chamados** é o **máximo de abertos** no mês: quanto menos, melhor. Ela só é considerada batida depois que o mês termina.
+- **Lousa da equipe:** metas da semana, salgadinhos pendentes (com **Marcar pago**) e observações da semana, do mês ou do ano. Cada período mostra só o que foi escrito nele. Os salgadinhos antigos de férias, experiência e meta mensal batida continuam aparecendo até serem pagos.
+- **Lugares:** mesas com volume, cadeiras e monitores, em 2D ou 3D (inclinação pelo mouse e zoom). Em **Configurar escritório** dá para pôr ou tirar cadeiras de cada lado, adicionar e remover mesas, **eliminar** quem saiu da equipe (some dos lugares, da copa e dos convites; dá para restaurar) e programar reuniões.
+- **Chamado em tempo real:** ao consultar um chamado na aba Web Relatus, ele aparece num balão sobre o lugar da pessoa, com link para o Relatus.
+- **Salas de reunião:** abrem sozinhas nos dias da semana ou datas avulsas e no horário configurados. Também dá para chamar todos para uma reunião na hora.
+- **Copa:** cozinha animada; quem vai para a copa entra andando pela porta e o lugar na mesa fica marcado como "na copa". Convites para café ficam ao lado.
+- Configuração em `office_layout/planta` (`mesas`, `removidos`, `reunioes`) e registros da lousa em `office_celebrations` (`tipo` `meta-semana`, `salgadinho` ou `observacao`). Confira se as regras do Firestore aceitam esses campos.
+
+### Tela inicial (`/home`)
+Mostra no topo os avisos do Mural de importância alta ainda não lidos, as reuniões programadas em andamento e os convites para café sem resposta.
 
 ### Cronograma (`/cronograma`)
 Visão anual da própria agenda do Web Relatus, somente leitura, para os e-mails liberados. Ver [RELATUS.md](RELATUS.md#cronograma).
 
-### Contexto de chamados (`/chamados`)
+### Chamados (`/chamados`)
 Histórico de cada chamado: situação, revision ou previsão, regra de negócio, PRs, evidências, plano de testes e documentos.
 
 Os contextos entram de duas formas:
 1. **Pelo Git, manualmente** (ver Consultas manuais).
-2. **Importar contextos:** lê pastas de chamados com arquivos `.md` (modelo em [MODELO_REGRA.md](MODELO_REGRA.md)), pelo seletor de pasta do navegador ou pelo caminho `CONTEXTOS_DIR` em servidor local. Há prévia antes de gravar, e a opção de substituir remove o que não estiver na importação.
+2. **Importar chamados:** lê pastas de chamados com arquivos `.md` (modelo em [MODELO_REGRA.md](MODELO_REGRA.md)), pelo seletor de pasta do navegador ou pelo caminho `CONTEXTOS_DIR` em servidor local. Há prévia antes de gravar, e a opção de substituir remove o que não estiver na importação.
 
 **Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). O filtro **Situação** usa os mesmos nomes da coluna: Em correção, Corrigido, Encerrado, Sem PR, Concluído no BM e Sem situação. Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
 
@@ -95,7 +100,7 @@ Na aba **Web Relatus** do chamado: resumo com status, situação e prioridade, d
 Com o sistema aberto e a aba visível, as integrações são atualizadas sozinhas **a cada 1 hora**, na ordem BM, Relatus, PRs e Revision, para todos os chamados (no Relatus, só os que não estão encerrados). Roda ao entrar se a última atualização bem-sucedida passou de 1 hora; depois de uma falha, tenta de novo após 5 minutos; uma trava de 20 minutos evita duas abas atualizando ao mesmo tempo. Só entram as fontes que a pessoa pode usar: chave do BM no perfil, acesso ao Relatus e usuário do Git (exceto Sustentação). O andamento aparece no canto inferior direito. Vale a mesma regra das consultas manuais: só o que está desatualizado é lido de novo.
 
 ### Consultas manuais
-Além da atualização automática, em Contexto de chamados > **Consultas**, cada fonte tem o seu botão, na ordem: **1. Businessmap**, **2. Relatus**, **3. PRs** e **4. Revision**. Há também **Consultar tudo, em ordem** e **Parar**.
+Além da atualização automática, em Chamados > **Consultas**, cada fonte tem o seu botão, na ordem: **1. Businessmap**, **2. Relatus**, **3. PRs** e **4. Revision**. Há também **Consultar tudo, em ordem** e **Parar**.
 
 O escopo vale para todas as fontes: **Um chamado**, **Todos** ou **Período** (datas inicial e final, pela data de atualização do contexto).
 

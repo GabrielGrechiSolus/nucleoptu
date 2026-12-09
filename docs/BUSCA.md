@@ -13,7 +13,7 @@ Vale para todas as telas com campo de busca (a lógica está em `app/busca/motor
 | link de um PR ou de um cartão do BM | encontra pelo PR ou pelo id do cartão |
 | `"texto entre aspas"` | o trecho precisa aparecer junto |
 
-## Contexto de chamados
+## Chamados
 
 A busca percorre sempre:
 
@@ -28,7 +28,7 @@ Em **Processos do BM** e na **Fila de aplicação**, ao pesquisar, os itens conc
 
 ## Busca ao vivo no GitHub e no BM
 
-O Contexto de chamados mostra o botão **Buscar no GitHub e no BM ao vivo** quando há ao menos 3 caracteres. Ela só roda quando pedida e o resultado é reaproveitado por 5 minutos.
+A tela Chamados mostra o botão **Buscar no GitHub e no BM ao vivo** quando há ao menos 3 caracteres. Ela só roda quando pedida e o resultado é reaproveitado por 5 minutos.
 
 | Fonte | O que pesquisa | Limites |
 |---|---|---|

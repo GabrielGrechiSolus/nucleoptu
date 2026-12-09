@@ -4,9 +4,9 @@ Para não repetir requisições, o que já foi lido é reaproveitado entre as te
 
 | Consulta | Onde é usada | Reaproveitada por | Guardada em |
 |---|---|---|---|
-| Chamados (`chamados`) | Contexto de chamados, Processos do BM, revisions, menções do chat | 5 minutos | memória |
-| Registros do BM (`chamados_bm`) | Contexto de chamados, Processos do BM, menções do chat | 5 minutos | memória |
-| Quadro do BM (`bm_quadro`) | Contexto de chamados, Processos do BM, menções do chat | 5 minutos | memória |
+| Chamados (`chamados`) | Chamados, Processos do BM, revisions, menções do chat | 5 minutos | memória |
+| Registros do BM (`chamados_bm`) | Chamados, Processos do BM, menções do chat | 5 minutos | memória |
+| Quadro do BM (`bm_quadro`) | Chamados, Processos do BM, menções do chat | 5 minutos | memória |
 | Cartão no Businessmap (tela do processo) | Processos do BM | concluído ou documentado: até **Reler do BM**; aberto: 10 minutos | navegador |
 | Permissão da tela de processos | Processos do BM | 10 minutos, só quando permitido | memória |
 | Checks do GitHub | tela do processo | 5 minutos | memória |
@@ -30,7 +30,7 @@ Uma vez por dia a lista é relida inteira, para retirar o que foi excluído. Sai
 
 ## Quando o que foi salvo é descartado
 
-- Importar contextos ou gerar contextos pelo Git descarta os chamados.
+- Importar chamados ou gerar contextos pelo Git descarta os chamados.
 - Sincronizar o BM descarta os registros e o quadro.
 - Gravar ou mover um cartão descarta o cartão, os registros e o quadro.
 - Trocar a chave do BM ou sair do sistema descarta tudo.
