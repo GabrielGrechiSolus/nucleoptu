@@ -41,7 +41,24 @@ export interface AnexoRelatus { id: string; nome: string; tamanhoKb?: number; da
 export interface MensagemRelatus { id: string; tipo: string; autor: string; data: string; titulo: string; texto: string; temAnexo: boolean }
 export interface DocumentoRelatus { nome: string; url: string }
 
-export interface DetalheRelatus extends AtendimentoRelatus {
+export interface BugsRelatus {
+  bugfix?: { chamado: string; texto: string };
+  bugOrigem?: { chamado: string; justificativa: string; texto: string };
+}
+
+const numeroDe = (v: unknown) => (typeof v === 'number' || typeof v === 'string' ? String(v).replace(/D/g, '') : '');
+
+export function bugsDoAtendimento(origem: Record<string, unknown>): BugsRelatus {
+  const bugfix = numeroDe(origem.bugfixChamadoId);
+  const origemChamado = numeroDe(origem.bugOrigemChamadoId);
+  const justificativa = typeof origem.bugOrigemJustificativa === 'string' ? origem.bugOrigemJustificativa.trim() : '';
+  return {
+    ...(bugfix ? { bugfix: { chamado: bugfix, texto: textoDeHtml(origem.bugfixTexto) } } : {}),
+    ...(origemChamado || justificativa ? { bugOrigem: { chamado: origemChamado, justificativa, texto: textoDeHtml(origem.bugOrigemTexto) } } : {}),
+  };
+}
+
+export interface DetalheRelatus extends AtendimentoRelatus, BugsRelatus {
   descricao: string;
   mensagens: MensagemRelatus[];
   anexos: AnexoRelatus[];

@@ -43,3 +43,15 @@ describe('consulta do Relatus em lote', () => {
     expect(mockObtem).not.toHaveBeenCalled();
   });
 });
+
+describe('gancho apos consultar', () => {
+  it('chama aoConsultar com o detalhe e conta falhas sem parar', async () => {
+    mockEstado.mockResolvedValue('ausente');
+    mockObtem.mockResolvedValue({ dados: { bugfix: { chamado: '1', texto: '' } } });
+    const aoConsultar = jest.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(undefined);
+    const r = await consultaRelatusEmLote({ ...base, numeros: ['11111', '22222'], aoConsultar });
+    expect(aoConsultar).toHaveBeenCalledTimes(2);
+    expect(aoConsultar).toHaveBeenCalledWith('11111', { bugfix: { chamado: '1', texto: '' } });
+    expect(r).toMatchObject({ consultados: 2, falhasExtras: 1, erros: 0 });
+  });
+});

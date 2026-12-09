@@ -9,6 +9,7 @@ jest.mock('../atualizaGit', () => ({ buscaPerfilGit: jest.fn(), geraContextosDoG
 jest.mock('../bmChave', () => ({ lerChaveBm: jest.fn() }));
 jest.mock('../bmQuadroSync', () => ({ lerMetaQuadroBm: jest.fn(), lerQuadroBm: jest.fn(), sincronizaQuadroBm: jest.fn() }));
 jest.mock('../bmSync', () => ({ lerRegistrosBm: jest.fn(), sincronizaBm: jest.fn() }));
+jest.mock('../vinculoBugsGrava', () => ({ gravaVinculosDosBugs: jest.fn(async () => 1) }));
 jest.mock('./relatusLote', () => ({ consultaRelatusEmLote: jest.fn() }));
 
 const itens = [{ numero: '568.361', atualizadoEm: '10/11/2026' }, { numero: '568.942', atualizadoEm: '20/11/2026' }] as Chamado[];
@@ -58,5 +59,14 @@ describe('executa consultas manuais', () => {
     const r = await executaConsulta('pr', contexto({ gitUser: '' }));
     expect(r.erro).toBe(true);
     expect(buscaPerfilGit).not.toHaveBeenCalled();
+  });
+});
+
+describe('modo automatico', () => {
+  it('Relatus automatico ignora contextos encerrados', async () => {
+    (consultaRelatusEmLote as jest.Mock).mockResolvedValue({ consultados: 1, jaSalvos: 0, concluidosIgnorados: 0, erros: 0, parado: false, aviso: '' });
+    const lista = [{ numero: '568.361', situacao: 'encerrado' }, { numero: '568.942', situacao: 'corrigido' }] as Chamado[];
+    await executaConsulta('relatus', contexto({ itens: lista, soAbertos: true }));
+    expect(consultaRelatusEmLote).toHaveBeenCalledWith(expect.objectContaining({ numeros: ['568942'] }));
   });
 });

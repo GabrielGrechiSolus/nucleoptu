@@ -5,7 +5,8 @@ import { lerAnalise, lerFila } from './dados';
 import { useAdmin } from '../admin/useAdmin';
 
 jest.mock('../admin/useAdmin', () => ({ useAdmin: jest.fn() }));
-jest.mock('./dados', () => ({ analiseSalva: jest.fn(() => undefined), filaSalva: jest.fn(() => undefined), lerAnalise: jest.fn(), lerFila: jest.fn() }));
+jest.mock('../AuthContext', () => ({ useAuth: () => ({ user: { email: 'a@solus.inf.br' } }) }));
+jest.mock('./dados', () => ({ lerHistorico: jest.fn(), lerMetas: jest.fn(async () => ({ fechadosPorPessoa: 0, fechadosEquipe: 0, slaMinimo: 0, porPessoa: {} })), gravaMetas: jest.fn(), analiseSalva: jest.fn(() => undefined), filaSalva: jest.fn(() => undefined), lerAnalise: jest.fn(), lerFila: jest.fn() }));
 
 const linha = (numero: number, operador: string, titulo = 'Ajuste', cliente = 'Cliente A') => ({ numero, titulo, cliente, operador, modalidade: 'SUPORTE', status: '', destaque: '', dataAbertura: '2026-12-01' });
 const analise = (extra = {}) => ({

@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { NivelRelatorios } from '../relatorios/acesso';
-import { AlarmClock, BarChart3, Bell, Repeat, UserRound, CalendarDays, FolderSearch, Home, LifeBuoy, Link as LinkIcon, ListChecks, MessageCircle, Network, ShieldCheck, Ticket, User, UserCog, Users, Building2 } from 'lucide-react';
+import { AlarmClock, BarChart3, Bell, Repeat, Target, UserRound, CalendarDays, FolderSearch, Home, LifeBuoy, Link as LinkIcon, ListChecks, MessageCircle, Network, ShieldCheck, Ticket, User, UserCog, Users, Building2 } from 'lucide-react';
 
 export interface ItemMenu {
   tipo: 'item';
@@ -38,7 +38,7 @@ const menuRelatorios = (nivel: NivelRelatorios | undefined): NoMenu[] =>
         grupo('relatorios', 'Relatórios', BarChart3, true, [
           ...(nivel === 'todos' ? [item('/relatorios/geral', 'Visão geral', BarChart3, 'text-violet-400'), item('/relatorios/sla', 'SLA e fechamento', AlarmClock, 'text-amber-400')] : []),
           item('/relatorios/pessoas', nivel === 'todos' ? 'Desempenho por pessoa' : 'Meu desempenho', UserRound, 'text-sky-400'),
-          ...(nivel === 'todos' ? [item('/relatorios/assuntos', 'Assuntos repetidos', Repeat, 'text-rose-400')] : []),
+          ...(nivel === 'todos' ? [item('/relatorios/assuntos', 'Assuntos repetidos', Repeat, 'text-rose-400'), item('/relatorios/metas', 'Metas', Target, 'text-emerald-400')] : []),
         ]),
       ];
 

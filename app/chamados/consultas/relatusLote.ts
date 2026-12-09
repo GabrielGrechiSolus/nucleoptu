@@ -1,10 +1,12 @@
 import { estadoRelatus, obtemRelatus } from '../relatusCache';
+import type { DetalheRelatus } from '../relatusDados';
 
 export interface ResultadoRelatus {
   consultados: number;
   jaSalvos: number;
   concluidosIgnorados: number;
   erros: number;
+  falhasExtras: number;
   parado: boolean;
   aviso: string;
 }
@@ -15,10 +17,11 @@ interface Opcoes {
   paralelo?: number;
   onProgresso: (feito: number, total: number) => void;
   deveParar: () => boolean;
+  aoConsultar?: (numero: string, dados: DetalheRelatus) => Promise<void>;
 }
 
-export async function consultaRelatusEmLote({ numeros, forcar = false, paralelo = 3, onProgresso, deveParar }: Opcoes): Promise<ResultadoRelatus> {
-  const res: ResultadoRelatus = { consultados: 0, jaSalvos: 0, concluidosIgnorados: 0, erros: 0, parado: false, aviso: '' };
+export async function consultaRelatusEmLote({ numeros, forcar = false, paralelo = 3, onProgresso, deveParar, aoConsultar }: Opcoes): Promise<ResultadoRelatus> {
+  const res: ResultadoRelatus = { consultados: 0, jaSalvos: 0, concluidosIgnorados: 0, erros: 0, falhasExtras: 0, parado: false, aviso: '' };
   const pendentes: string[] = [];
   for (const numero of numeros) {
     const estado = forcar ? 'ausente' : await estadoRelatus(numero);
@@ -37,8 +40,9 @@ export async function consultaRelatusEmLote({ numeros, forcar = false, paralelo 
       }
       const numero = pendentes[proximo++];
       try {
-        await obtemRelatus(numero, true);
+        const consulta = await obtemRelatus(numero, true);
         res.consultados++;
+        if (aoConsultar) await aoConsultar(numero, consulta.dados).catch(() => { res.falhasExtras++; });
       } catch (e) {
         res.erros++;
         const mensagem = e instanceof Error ? e.message : 'Falha ao consultar o Relatus.';

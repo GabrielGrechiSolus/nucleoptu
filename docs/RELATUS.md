@@ -50,7 +50,7 @@ Grupo **Relatórios** no menu lateral (a antiga aba Análise de Contexto de cham
 | Desempenho por pessoa (`/relatorios/pessoas`) | em carteira, abertos, fechados e saldo por analista | análise do período |
 | Assuntos repetidos (`/relatorios/assuntos`) | mesmo assunto por pessoa e por cliente; 3 ou mais = atenção, 6 ou mais = investigar a causa | análise do período |
 
-O período é mensal, bimestral, trimestral, semestral ou **datas livres** (até 400 dias); o período anterior tem o mesmo tamanho. Cada leitura fica salva no navegador por 10 minutos (**Atualizar** força).
+O período é escolhido só por **datas** (início e fim, até 400 dias; abre no mês atual, do dia 1 até hoje); o período anterior tem o mesmo tamanho. Cada leitura fica salva no navegador por 10 minutos (**Atualizar** força).
 
 **Acesso:** o administrador define em **Gestão de usuários**, coluna *Relatórios*: *Sem acesso*, *Só o próprio desempenho* ou *Todos os relatórios* (administradores veem tudo). O nível fica no cadastro da conta (custom claim `relatorios`) e é conferido no servidor a cada consulta. No nível próprio, o servidor devolve só as linhas da pessoa, comparando o nome do Relatus com o do cadastro (primeiro e último nome). Além do nível, é preciso ter acesso ao Relatus.
 

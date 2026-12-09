@@ -4,17 +4,21 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, RefreshCw } from 'lucide-react';
 import { useAdmin } from '../admin/useAdmin';
 import { ROTULO_FAIXA, type ItemFila } from '../chamados/verificacao/classifica';
-import { PERIODOS, resume, type Analise } from './analise';
-import { analiseSalva, filaSalva, lerAnalise, lerFila, type PeriodoRelatorio } from './dados';
-import { Barras, Variacao } from './Graficos';
+import { resume, type Analise } from './analise';
+import { useAuth } from '../AuthContext';
+import { analiseSalva, filaSalva, gravaMetas, lerAnalise, lerFila, lerHistorico, lerMetas, type PeriodoRelatorio } from './dados';
+import { Barras, Tendencia, Variacao } from './Graficos';
+import { baixaCsv, paraCsv } from './csv';
+import { METAS_VAZIAS, avaliaEquipe, avaliaPessoas, metaDaPessoa, type Metas, type PontoMensal } from './metas';
 import { LIMITE_ATENCAO, assuntosRepetidos, desempenhoPorPessoa, leituras, resumoSla, type ResumoSla } from './indicadores';
 
-export type Visao = 'geral' | 'sla' | 'pessoas' | 'assuntos';
+export type Visao = 'geral' | 'sla' | 'pessoas' | 'assuntos' | 'metas';
 
 const TITULOS: Record<Visao, { titulo: string; descricao: string }> = {
   geral: { titulo: 'Visão geral', descricao: 'Como está o fluxo de chamados: o que entrou, o que saiu e onde a fila aperta.' },
   sla: { titulo: 'SLA e fechamento', descricao: 'Quanto da fila está no prazo, o que venceu e o que está parado há muito tempo.' },
   pessoas: { titulo: 'Desempenho por pessoa', descricao: 'Chamados em carteira, abertos e fechados no período, por analista.' },
+  metas: { titulo: 'Metas', descricao: 'Metas batidas por pessoa e pela equipe no período, e a evolução mês a mês.' },
   assuntos: { titulo: 'Assuntos repetidos', descricao: 'Mesmo assunto aparecendo várias vezes: sinal de causa raiz a investigar.' },
 };
 
@@ -40,7 +44,35 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
   );
 }
 
+function Historico({ pontos, carregando, progresso, onCarregar }: { pontos: PontoMensal[] | null; carregando: boolean; progresso: string; onCarregar: () => void }) {
+  return (
+    <Secao titulo="Abertos e fechados nos últimos 6 meses">
+      {pontos ? <Tendencia pontos={pontos} /> : <p className="rel-desc">Lê um mês por vez no Relatus e guarda no navegador.</p>}
+      <button type="button" className="rel-btn rel-btn-sm rel-btn-outline" disabled={carregando} onClick={onCarregar}>{carregando ? progresso || 'Lendo...' : pontos ? 'Atualizar histórico' : 'Carregar histórico'}</button>
+    </Secao>
+  );
+}
+
+function useHistorico() {
+  const [pontos, setPontos] = useState<PontoMensal[] | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [progresso, setProgresso] = useState('');
+  const [erro, setErro] = useState('');
+  const carregar = async () => {
+    setCarregando(true);
+    setErro('');
+    try {
+      setPontos(await lerHistorico(hoje(), 6, (feito, total) => setProgresso(`Lendo mês ${feito} de ${total}...`)));
+    } catch (e) {
+      setErro(erroDe(e));
+    }
+    setCarregando(false);
+  };
+  return { pontos, carregando, progresso, erro, carregar };
+}
+
 function Geral({ analise, sla }: { analise: Analise; sla: ResumoSla | null }) {
+  const historico = useHistorico();
   const r = useMemo(() => resume(analise), [analise]);
   const frases = leituras({ abertosNoPeriodo: r.abertosNoPeriodo, fechadosNoPeriodo: r.fechadosNoPeriodo, abertosAnterior: analise.anterior.abertos, fechadosAnterior: analise.anterior.fechados, semAnalista: r.semAnalista, sla });
   const saldo = r.fechadosNoPeriodo - r.abertosNoPeriodo;
@@ -57,6 +89,8 @@ function Geral({ analise, sla }: { analise: Analise; sla: ResumoSla | null }) {
       <Secao titulo="O que os números dizem">
         <ul className="leituras">{frases.map((f) => <li key={f}>{f}</li>)}</ul>
       </Secao>
+      {historico.erro && <p className="rel-notice rel-notice-error">{historico.erro}</p>}
+      <Historico pontos={historico.pontos} carregando={historico.carregando} progresso={historico.progresso} onCarregar={() => void historico.carregar()} />
       <div className="grid gap-4 md:grid-cols-2">
         <Secao titulo="Pendentes por cliente (maiores)">
           <Barras linhas={r.porCliente.filter((c) => c.pendentes > 0).sort((a, b) => b.pendentes - a.pendentes).slice(0, 8).map((c) => ({ nome: c.nome, valor: c.pendentes }))} />
@@ -133,6 +167,7 @@ function Pessoas({ analise }: { analise: Analise }) {
         {fechadosEstimado && <p className="rel-desc">Contagem pelos chamados abertos no período que já foram fechados, pelo último operador.</p>}
       </Secao>
       <Secao titulo="Detalhe por pessoa">
+        <button type="button" className="rel-btn rel-btn-sm rel-btn-outline" onClick={() => baixaCsv(`desempenho-${analise.inicio}-a-${analise.fim}.csv`, paraCsv(['Pessoa', 'Em carteira', 'Abertos no período', 'Fechados', 'Saldo'], linhas.map((l) => [l.nome, l.emCarteira, l.abertosNoPeriodo, l.fechados, l.saldo])))}>Exportar planilha (CSV)</button>
         {linhas.length ? (
           <table className="w-full text-sm">
             <thead><tr className="rel-desc text-left"><th className="py-1 font-normal">Pessoa</th><th className="py-1 text-right font-normal">Em carteira</th><th className="py-1 text-right font-normal">Abertos no período</th><th className="py-1 text-right font-normal">Fechados</th><th className="py-1 text-right font-normal">Saldo</th></tr></thead>
@@ -147,6 +182,65 @@ function Pessoas({ analise }: { analise: Analise }) {
           </table>
         ) : <p className="rel-desc">Nenhum dado seu no período.</p>}
       </Secao>
+    </>
+  );
+}
+
+function MetasVisao({ analise, sla }: { analise: Analise; sla: ResumoSla | null }) {
+  const { user } = useAuth();
+  const eu = useAdmin();
+  const historico = useHistorico();
+  const [metas, setMetas] = useState<Metas>(METAS_VAZIAS);
+  const [form, setForm] = useState({ pessoa: '', equipe: '', sla: '' });
+  const [aviso, setAviso] = useState('');
+  const { linhas } = useMemo(() => desempenhoPorPessoa(analise), [analise]);
+  const r = useMemo(() => resume(analise), [analise]);
+
+  useEffect(() => {
+    lerMetas().then((m) => {
+      setMetas(m);
+      setForm({ pessoa: m.fechadosPorPessoa ? String(m.fechadosPorPessoa) : '', equipe: m.fechadosEquipe ? String(m.fechadosEquipe) : '', sla: m.slaMinimo ? String(m.slaMinimo) : '' });
+    }).catch(() => setAviso('Não foi possível ler as metas.'));
+  }, []);
+
+  const salvar = async () => {
+    const novas: Metas = { ...metas, fechadosPorPessoa: Number(form.pessoa) || 0, fechadosEquipe: Number(form.equipe) || 0, slaMinimo: Number(form.sla) || 0 };
+    try {
+      await gravaMetas(novas, user?.email ?? '');
+      setMetas(novas);
+      setAviso('Metas salvas.');
+    } catch {
+      setAviso('Não foi possível salvar as metas. Confira a permissão do administrador no Firestore.');
+    }
+  };
+
+  const avaliadas = avaliaPessoas(linhas, metas);
+  const equipe = avaliaEquipe(r.fechadosNoPeriodo, sla?.noPrazo ?? null, metas);
+  const batidas = avaliadas.filter((a) => a.batida).length;
+  return (
+    <>
+      <div className="cartoes-indicadores">
+        <Indicador valor={`${batidas} de ${avaliadas.length}`} rotulo="pessoas com a meta batida" />
+        <Indicador valor={equipe.meta ? `${equipe.fechados}/${equipe.meta}` : '—'} rotulo={equipe.batida ? 'meta da equipe batida' : 'fechados na meta da equipe'} />
+        <Indicador valor={equipe.slaBatido === null ? '—' : `${equipe.noPrazo}%`} rotulo={equipe.slaBatido === null ? 'SLA (defina o mínimo ou leia a fila)' : equipe.slaBatido ? `SLA acima do mínimo de ${equipe.slaMinimo}%` : `SLA abaixo do mínimo de ${equipe.slaMinimo}%`} />
+      </div>
+      <Secao titulo="Fechados contra a meta, por pessoa">
+        <Barras maximo={Math.max(100, ...avaliadas.map((a) => a.percentual))} linhas={avaliadas.map((a) => ({ nome: a.nome, valor: a.percentual, rotulo: `${a.fechados}/${a.meta}`, tom: a.batida ? ('ok' as const) : a.percentual >= 70 ? ('alerta' as const) : ('erro' as const) }))} vazio="Defina uma meta para ver o resultado." />
+      </Secao>
+      <Historico pontos={historico.pontos} carregando={historico.carregando} progresso={historico.progresso} onCarregar={() => void historico.carregar()} />
+      {eu.admin ? (
+        <Secao titulo="Definir metas (administrador)">
+          <p className="rel-desc">As metas valem para o período escolhido acima: fechados no período. Deixe em branco para não ter meta.</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            <label className="rel-field rel-label">Fechados por pessoa<input type="number" min={0} value={form.pessoa} onChange={(e) => setForm({ ...form, pessoa: e.target.value })} className="rel-input" /></label>
+            <label className="rel-field rel-label">Fechados pela equipe<input type="number" min={0} value={form.equipe} onChange={(e) => setForm({ ...form, equipe: e.target.value })} className="rel-input" /></label>
+            <label className="rel-field rel-label">SLA mínimo no prazo (%)<input type="number" min={0} max={100} value={form.sla} onChange={(e) => setForm({ ...form, sla: e.target.value })} className="rel-input" /></label>
+          </div>
+          {linhas.length > 0 && <p className="rel-desc">Meta individual diferente da padrão: {linhas.filter((l) => metaDaPessoa(metas, l.nome) !== metas.fechadosPorPessoa).map((l) => l.nome).join(', ') || 'nenhuma'}.</p>}
+          <button type="button" className="rel-btn rel-btn-primary" onClick={() => void salvar()}>Salvar metas</button>
+        </Secao>
+      ) : <p className="rel-desc">As metas são definidas por um administrador.</p>}
+      {aviso && <p className="rel-notice">{aviso}</p>}
     </>
   );
 }
@@ -169,16 +263,19 @@ function Assuntos({ analise }: { analise: Analise }) {
   );
 }
 
+const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
 export default function PaginaRelatorio({ visao }: { visao: Visao }) {
   const eu = useAdmin();
-  const [periodo, setPeriodo] = useState<PeriodoRelatorio>({ tipo: 'meses', meses: 1 });
-  const [de, setDe] = useState('');
-  const [ate, setAte] = useState('');
+  const [inicial] = useState(() => ({ inicio: `${hoje().slice(0, 8)}01`, fim: hoje() }));
+  const [periodo, setPeriodo] = useState<PeriodoRelatorio>({ tipo: 'livre', ...inicial });
+  const [de, setDe] = useState(inicial.inicio);
+  const [ate, setAte] = useState(inicial.fim);
   const [analise, setAnalise] = useState<Analise | null>(null);
   const [fila, setFila] = useState<{ itens: ItemFila[]; lidoEm: string } | null>(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
-  const precisaFila = visao === 'sla' || visao === 'geral';
+  const precisaFila = visao === 'sla' || visao === 'geral' || visao === 'metas';
   const liberado = eu.carregado && (eu.relatorios === 'todos' || (eu.relatorios === 'proprio' && visao === 'pessoas'));
 
   const carrega = useCallback(async (alvo: PeriodoRelatorio, atualizar = false) => {
@@ -208,6 +305,8 @@ export default function PaginaRelatorio({ visao }: { visao: Visao }) {
   const sla = useMemo(() => (fila ? resumoSla(fila.itens) : null), [fila]);
   const aplicaDatas = () => {
     if (!de || !ate) return setErro('Informe a data inicial e a final.');
+    if (de > ate) return setErro('A data inicial não pode ser depois da final.');
+    setErro('');
     setPeriodo({ tipo: 'livre', inicio: de, fim: ate });
   };
 
@@ -237,14 +336,9 @@ export default function PaginaRelatorio({ visao }: { visao: Visao }) {
 
       {visao !== 'sla' && (
         <div className="flex flex-wrap items-end gap-3">
-          <div className="rel-tabs" role="group" aria-label="Período">
-            {PERIODOS.map((p) => (
-              <button key={p.meses} type="button" onClick={() => setPeriodo({ tipo: 'meses', meses: p.meses })} aria-pressed={periodo.tipo === 'meses' && periodo.meses === p.meses} className={`rel-tab ${periodo.tipo === 'meses' && periodo.meses === p.meses ? 'rel-tab-active' : ''}`}>{p.rotulo}</button>
-            ))}
-          </div>
           <label className="rel-label">De <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="rel-input" /></label>
           <label className="rel-label">Até <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="rel-input" /></label>
-          <button type="button" onClick={aplicaDatas} className="rel-btn rel-btn-sm rel-btn-outline">Aplicar datas</button>
+          <button type="button" onClick={aplicaDatas} className="rel-btn rel-btn-sm rel-btn-outline">Aplicar período</button>
         </div>
       )}
 
@@ -257,6 +351,7 @@ export default function PaginaRelatorio({ visao }: { visao: Visao }) {
       {visao === 'sla' && fila && sla && <Sla itens={fila.itens} sla={sla} />}
       {visao === 'pessoas' && analise && <Pessoas analise={analise} />}
       {visao === 'assuntos' && analise && <Assuntos analise={analise} />}
+      {visao === 'metas' && analise && <MetasVisao analise={analise} sla={sla} />}
     </div>
   );
 }

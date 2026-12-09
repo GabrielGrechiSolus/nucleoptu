@@ -91,8 +91,11 @@ Na aba **Web Relatus** do chamado: resumo com status, situação e prioridade, d
 
 ## Rotinas automáticas
 
+### Atualização automática de hora em hora
+Com o sistema aberto e a aba visível, as integrações são atualizadas sozinhas **a cada 1 hora**, na ordem BM, Relatus, PRs e Revision, para todos os chamados (no Relatus, só os que não estão encerrados). Roda ao entrar se a última atualização bem-sucedida passou de 1 hora; depois de uma falha, tenta de novo após 5 minutos; uma trava de 20 minutos evita duas abas atualizando ao mesmo tempo. Só entram as fontes que a pessoa pode usar: chave do BM no perfil, acesso ao Relatus e usuário do Git (exceto Sustentação). O andamento aparece no canto inferior direito. Vale a mesma regra das consultas manuais: só o que está desatualizado é lido de novo.
+
 ### Consultas manuais
-Nada é consultado sozinho ao entrar. Em Contexto de chamados > **Consultas**, cada fonte tem o seu botão, na ordem: **1. Businessmap**, **2. Relatus**, **3. PRs** e **4. Revision**. Há também **Consultar tudo, em ordem** e **Parar**.
+Além da atualização automática, em Contexto de chamados > **Consultas**, cada fonte tem o seu botão, na ordem: **1. Businessmap**, **2. Relatus**, **3. PRs** e **4. Revision**. Há também **Consultar tudo, em ordem** e **Parar**.
 
 O escopo vale para todas as fontes: **Um chamado**, **Todos** ou **Período** (datas inicial e final, pela data de atualização do contexto).
 

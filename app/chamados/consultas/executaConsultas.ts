@@ -7,6 +7,8 @@ import type { Chamado } from '../parse';
 import { quadroSincronizadoHaPouco } from '../ritmoSincronizacao';
 import { chamadosDoEscopo, diasDoGit, erroDoEscopo, numerosDoEscopo, type Escopo } from './escopo';
 import { consultaRelatusEmLote } from './relatusLote';
+import { planejaVinculosDosBugs } from '../vinculoBugs';
+import { gravaVinculosDosBugs } from '../vinculoBugsGrava';
 
 export type Fonte = 'bm' | 'relatus' | 'pr' | 'revision';
 
@@ -18,6 +20,7 @@ export interface Contexto {
   gitUser: string;
   podeRelatus: boolean;
   forcar: boolean;
+  soAbertos?: boolean;
   status: (texto: string) => void;
   deveParar: () => boolean;
 }
@@ -58,15 +61,23 @@ async function consultaBm(c: Contexto): Promise<Resultado> {
 
 async function consultaRelatus(c: Contexto): Promise<Resultado> {
   if (!c.podeRelatus) return falhou('Seu usuário não tem acesso ao Relatus.');
-  const numeros = numerosDoEscopo(c.itens, c.escopo);
+  const base = c.soAbertos ? c.itens.filter((i) => i.situacao !== 'encerrado') : c.itens;
+  const numeros = numerosDoEscopo(base, c.escopo);
   if (!numeros.length) return falhou('Nenhum chamado encontrado nesse escopo.');
+  let vinculos = 0;
   const r = await consultaRelatusEmLote({
     numeros,
+    aoConsultar: async (numero, dados) => {
+      const planos = planejaVinculosDosBugs(numero, dados, c.itens);
+      if (!planos.length) return;
+      const u = auth.currentUser;
+      vinculos += await gravaVinculosDosBugs(planos, { uid: u?.uid ?? '', nome: u?.displayName ?? '', email: u?.email ?? '' });
+    },
     forcar: c.forcar,
     onProgresso: (feito, total) => c.status(`Relatus: ${feito} de ${total} chamados verificados...`),
     deveParar: c.deveParar,
   });
-  const texto = `${r.consultados} consultado(s), ${r.jaSalvos} já salvos no navegador, ${r.concluidosIgnorados} concluído(s) mantidos${r.erros ? `, ${r.erros} com erro` : ''}.${r.parado ? ' Consulta interrompida.' : ''}`;
+  const texto = `${r.consultados} consultado(s), ${r.jaSalvos} já salvos no navegador, ${r.concluidosIgnorados} concluído(s) mantidos${r.erros ? `, ${r.erros} com erro` : ''}.${vinculos ? ` ${vinculos} vínculo(s) criado(s) pelo Bug Fix e Bug Origem.` : ''}${r.falhasExtras ? ` ${r.falhasExtras} vínculo(s) não puderam ser gravados.` : ''}${r.parado ? ' Consulta interrompida.' : ''}`;
   return r.aviso ? falhou(`${texto} ${r.aviso}`) : pronto(texto);
 }
 

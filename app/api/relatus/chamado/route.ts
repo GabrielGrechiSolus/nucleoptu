@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { anexosRelatus, documentosRelatus, mensagensRelatus, somenteCamposExibidos, textoDeHtml } from '../../../chamados/relatusDados';
+import { anexosRelatus, documentosRelatus, mensagensRelatus, bugsDoAtendimento, somenteCamposExibidos, textoDeHtml } from '../../../chamados/relatusDados';
 import { autoriza, buscaJson, noAtendimento, respostaDeErro } from '../_consulta';
 
 export const runtime = 'nodejs';
@@ -29,6 +29,7 @@ export async function GET(req: Request) {
       ]);
       return {
         ...somenteCamposExibidos(atendimento),
+        ...bugsDoAtendimento(atendimento),
         descricao: textoDeHtml(atendimento.descricao),
         mensagens: mensagensRelatus(mensagens),
         anexos: anexosRelatus(anexos),

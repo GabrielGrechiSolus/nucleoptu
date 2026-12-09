@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { toast } from 'react-toastify';
 import { Bell, ExternalLink, GitMerge, GitCommit, Layers3 } from 'lucide-react';
 import { db } from '../../firebase';
@@ -131,6 +131,25 @@ export default function NotificacoesPrs() {
       try { localStorage.setItem(chaveReunioes(pessoa.uid), JSON.stringify(atuais.slice(0, 100))); } catch { /* armazenamento local indisponível */ }
       primeiraLeitura = false;
     });
+    return () => parar();
+  }, [pessoa.carregado, pessoa.uid]);
+
+  useEffect(() => {
+    if (!pessoa.carregado || !pessoa.uid) return;
+    let primeira = true;
+    const vistas = new Set<string>();
+    const parar = onSnapshot(query(collection(db, 'observacoes'), where('mencionadosUids', 'array-contains', pessoa.uid), limit(20)), (snap) => {
+      const novas = snap.docs.filter((d) => !vistas.has(d.id));
+      novas.forEach((d) => vistas.add(d.id));
+      if (!primeira) {
+        for (const d of novas) {
+          const o = d.data() as { autorUid?: string; autorNome?: string; chamado?: string; texto?: string };
+          if (o.autorUid === pessoa.uid) continue;
+          toast.info(<div className="text-sm"><strong>Você foi mencionado</strong><div>{o.autorNome || 'Alguém'} citou você numa observação do chamado {o.chamado}: {(o.texto ?? '').slice(0, 120)}</div></div>, { autoClose: 12000 });
+        }
+      }
+      primeira = false;
+    }, () => undefined);
     return () => parar();
   }, [pessoa.carregado, pessoa.uid]);
 

@@ -1,6 +1,6 @@
 import { CalendarClock, ClipboardList } from 'lucide-react';
 import { classeDaEtiqueta, corDaPrioridade, corDoStatus } from './relatusCores';
-import { AtendimentoRelatus, CAMPOS_RELATUS, formataData } from './relatusDados';
+import { AtendimentoRelatus, BugsRelatus, CAMPOS_RELATUS, formataData } from './relatusDados';
 
 const EM_ETIQUETA = ['status', 'situacao', 'prioridade'];
 const PRAZOS = ['dataAbertura', 'previsaoInicio', 'previsaoConclusao', 'dataConclusao', 'horasOrcadas', 'horasAprovadas', 'horasRealizadas'];
@@ -27,7 +27,20 @@ function Campos({ dados, prazos }: { dados: AtendimentoRelatus; prazos: boolean 
   );
 }
 
-export default function RelatusResumo({ dados }: { dados: AtendimentoRelatus }) {
+function Bugs({ bugfix, bugOrigem }: BugsRelatus) {
+  if (!bugfix && !bugOrigem) return null;
+  return (
+    <section className="rel-box-flat">
+      <h4 className="rel-secao-titulo mb-3"><ClipboardList size={15} />Bug Fix e Bug Origem</h4>
+      <dl className="rel-grid rel-grid-s2">
+        {bugfix && <div className="rel-field"><dt className="rel-label">Bug Fix (chamado já corrigido)</dt><dd className="rel-value rel-strong">{bugfix.chamado}{bugfix.texto ? ` · ${bugfix.texto}` : ''}</dd></div>}
+        {bugOrigem && <div className="rel-field"><dt className="rel-label">Bug Origem</dt><dd className="rel-value rel-strong">{bugOrigem.chamado || 'Sem chamado de origem'}{bugOrigem.justificativa ? ` · ${bugOrigem.justificativa}` : bugOrigem.texto ? ` · ${bugOrigem.texto}` : ''}</dd></div>}
+      </dl>
+    </section>
+  );
+}
+
+export default function RelatusResumo({ dados }: { dados: AtendimentoRelatus & BugsRelatus }) {
   return (
     <div className="space-y-3">
       <div className="rel-destaque">
@@ -43,6 +56,7 @@ export default function RelatusResumo({ dados }: { dados: AtendimentoRelatus }) 
         <Campos dados={dados} prazos={false} />
         <Campos dados={dados} prazos />
       </div>
+      <Bugs bugfix={dados.bugfix} bugOrigem={dados.bugOrigem} />
     </div>
   );
 }

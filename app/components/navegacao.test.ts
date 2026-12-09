@@ -20,7 +20,7 @@ describe('menu lateral por assunto', () => {
     const hrefs = (relatorios: 'nenhum' | 'proprio' | 'todos') => itensDoMenu(montaMenu({ admin: false, processos: false, relatorios })).map((i) => i.href).filter((h) => h.startsWith('/relatorios'));
     expect(hrefs('nenhum')).toEqual([]);
     expect(hrefs('proprio')).toEqual(['/relatorios/pessoas']);
-    expect(hrefs('todos')).toEqual(['/relatorios/geral', '/relatorios/sla', '/relatorios/pessoas', '/relatorios/assuntos']);
+    expect(hrefs('todos')).toEqual(['/relatorios/geral', '/relatorios/sla', '/relatorios/pessoas', '/relatorios/assuntos', '/relatorios/metas']);
   });
 
   it('não repete rotas e identifica a rota ativa, inclusive em subrotas', () => {

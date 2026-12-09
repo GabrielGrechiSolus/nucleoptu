@@ -7,6 +7,7 @@ import { useAuth } from '../AuthContext';
 import { podeVerRelatus } from './relatusAcesso';
 import { Chamado, ROTULO_SITUACAO, ROTULO_TIPO } from './parse';
 import Vinculos from './Vinculos';
+import ObservacoesChamado from './observacoes/ObservacoesChamado';
 import BmPainel, { BmColuna } from './BmPainel';
 import type { RegistroBm } from './bmRegistro';
 import RelatusPanel from './RelatusPanel';
@@ -160,6 +161,7 @@ export default function DetalheChamado({
               </Cartao>
 
               {c.temPr && <div className="lg:col-span-2"><Vinculos contexto={c} semGit={semGit} /></div>}
+              <div className="lg:col-span-2"><ObservacoesChamado contexto={c} /></div>
             </div>
           )}
 
