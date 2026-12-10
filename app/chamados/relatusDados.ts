@@ -46,7 +46,7 @@ export interface BugsRelatus {
   bugOrigem?: { chamado: string; justificativa: string; texto: string };
 }
 
-const numeroDe = (v: unknown) => (typeof v === 'number' || typeof v === 'string' ? String(v).replace(/D/g, '') : '');
+const numeroDe = (v: unknown) => (typeof v === 'number' || typeof v === 'string' ? String(v).replace(/\D/g, '') : '');
 
 export function bugsDoAtendimento(origem: Record<string, unknown>): BugsRelatus {
   const bugfix = numeroDe(origem.bugfixChamadoId);
@@ -58,7 +58,14 @@ export function bugsDoAtendimento(origem: Record<string, unknown>): BugsRelatus 
   };
 }
 
+export function chamadoAnteriorDe(atendimento: Record<string, unknown>, anexos: AnexoRelatus[], numero: string): string {
+  const atual = numero.replace(/\D/g, '');
+  const candidatos = [numeroDe(atendimento.chamadoPaiNumero), ...anexos.map((a) => numeroDe(a.chamadoPai))];
+  return candidatos.find((n) => n && n !== atual) ?? '';
+}
+
 export interface DetalheRelatus extends AtendimentoRelatus, BugsRelatus {
+  anterior?: string;
   descricao: string;
   mensagens: MensagemRelatus[];
   anexos: AnexoRelatus[];

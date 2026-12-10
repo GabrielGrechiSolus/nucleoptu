@@ -66,6 +66,7 @@ describe('Web Relatus: descritivo, mensagens, anexos e documentos', () => {
       descricao: 'Descritivo',
       mensagens: [{ id: '7', tipo: 'E', autor: 'Ana', data: '2026-11-20T10:00:00', titulo: 'Retorno', texto: 'Segue', temAnexo: true }],
       anexos: [{ id: '3', nome: 'log.txt', tamanhoKb: 12, data: '2026-11-19', chamadoPai: '111' }],
+      anterior: '111',
       documentos: [{ nome: 'Plano de testes', url: 'https://docs.google.com/d/1' }],
       falhas: [],
     });

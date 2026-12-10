@@ -13,6 +13,8 @@ export interface LinhaRelatusFila {
   status: string;
   destaque: string;
   dataAbertura: string;
+  dataConclusao?: string;
+  prioridade?: string;
 }
 
 export interface ItemFila {
@@ -30,6 +32,7 @@ export interface ItemFila {
   aguardandoCliente: boolean;
   destaque: string;
   assunto: string;
+  prioridade?: string;
 }
 
 export interface Grupo {
@@ -133,6 +136,7 @@ export function classificaLinha(l: LinhaRelatusFila, sla: Map<string, number>, a
     aguardandoCliente,
     destaque: DESTAQUE_RELATUS[l.destaque] ? l.destaque : '',
     assunto: assuntoDe(l.titulo),
+    ...(l.prioridade ? { prioridade: l.prioridade } : {}),
   };
 }
 

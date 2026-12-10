@@ -12,12 +12,12 @@ import { lerChamados } from '../chamados/chamadosDados';
 import BotaoAtualizarDados from '../components/BotaoAtualizarDados';
 import type { Chamado } from '../chamados/parse';
 import { ROTULO_SITUACAO } from '../chamados/parse';
-import { ArrowDown, GripVertical, ListChecks } from 'lucide-react';
-import { concluido, ehReport, formataNumero, registroResumoDoCartao, reportsAtivos, reportsPorNumero, ROTULO_SECAO, type CartaoQuadro } from '../chamados/bmQuadro';
+import { GripVertical, ListChecks } from 'lucide-react';
+import { concluido, ehReport, formataNumero, registroResumoDoCartao, reportsAtivos, reportsPorNumero, ROTULO_PRIORIDADE, ROTULO_SECAO, type CartaoQuadro } from '../chamados/bmQuadro';
 import { buscaEuBm, lerQuadroBm, type MetaQuadro } from '../chamados/bmQuadroSync';
 import type { EuBm } from '../chamados/bmChave';
 import ProcessoTela from './ProcessoTela';
-import { aplicarProcesso, lerProcesso } from './clienteProcesso';
+import { aplicarProcesso, lerProcesso, type ColunaProcesso } from './clienteProcesso';
 import Link from 'next/link';
 import { useDetalheNaUrl } from '../components/TelaDetalhe';
 import { EVENTO_DADOS_ATUALIZADOS } from '../components/eventosDados';
@@ -69,6 +69,8 @@ function ProcessosPage() {
   const [visualizacao, setVisualizacao] = useState<'lista' | 'kanban'>('kanban');
   const [arrastando, setArrastando] = useState<number | null>(null);
   const [movendo, setMovendo] = useState(false);
+  const [colunasBm, setColunasBm] = useState<ColunaProcesso[]>([]);
+  const [agora] = useState(() => Date.now());
   const urlChamado = useDetalheNaUrl('chamado');
   const urlCartao = useDetalheNaUrl('cartao');
   const { sort, toggleSort } = useSort({ key: 'numero', dir: 'desc' });
@@ -172,14 +174,23 @@ function ProcessosPage() {
     if (ehReport(c) || !eu?.id || c.ownerId !== eu.id) return false;
     return passaFiltros({ texto: [c.numero, c.titulo, c.tipo, c.coluna, c.responsavel, ...textoDoBm(registros[soDigitos(c.numero)], [c], pessoa.semGit)].join(' '), coluna: c.coluna, concluido: concluido(c), bloqueado: c.bloqueado, report: temReport(c.numero), situacao: '', cliente: '', temPr: comPr.has(c.numero) }, filtros);
   }), [quadro, eu, filtros, temReport, comPr]);
-  const moverProximaEtapa = async (card: CartaoQuadro, secaoDestino: number) => {
-    if (movendo || secaoDestino !== card.secao + 1 || card.bloqueado) return;
+  const primeiroCartao = cardsKanban[0];
+  useEffect(() => {
+    if (!primeiroCartao || colunasBm.length) return;
+    lerProcesso(primeiroCartao.cardId, primeiroCartao.numero || String(primeiroCartao.cardId)).then((e) => setColunasBm(e.colunas)).catch(() => undefined);
+  }, [primeiroCartao, colunasBm.length]);
+  const colunasKanban = useMemo(() => {
+    const mapa = new Map<number, ColunaProcesso>(colunasBm.map((c) => [c.id, c]));
+    for (const c of cardsKanban) if (!mapa.has(c.colunaId)) mapa.set(c.colunaId, { id: c.colunaId, nome: c.coluna, secao: c.secao, posicao: 999 });
+    return [...mapa.values()].sort((x, y) => (x.secao ?? 99) - (y.secao ?? 99) || x.posicao - y.posicao);
+  }, [colunasBm, cardsKanban]);
+  const moverPara = async (card: CartaoQuadro, colunaId: number) => {
+    if (movendo || card.bloqueado || colunaId === card.colunaId) return;
+    const destino = colunasKanban.find((c) => c.id === colunaId)?.nome ?? String(colunaId);
+    if (!window.confirm(`Mover ${card.numero || card.cardId} de "${card.coluna}" para "${destino}" no Businessmap?`)) return;
     setMovendo(true); setErro('');
     try {
-      const estado = await lerProcesso(card.cardId, card.numero || String(card.cardId), true);
-      const destino = estado.colunas.filter((coluna) => (coluna.secao ?? 0) === secaoDestino).sort((a, b) => a.posicao - b.posicao)[0];
-      if (!destino) throw new Error('Não há uma coluna seguinte configurada para este cartão.');
-      const gravacao = await aplicarProcesso(card.cardId, card.numero || String(card.cardId), [{ tipo: 'mover', colunaId: destino.id }]);
+      const gravacao = await aplicarProcesso(card.cardId, card.numero || String(card.cardId), [{ tipo: 'mover', colunaId }]);
       const falha = gravacao.resultados.find((r) => !r.ok);
       if (falha) throw new Error(falha.erro || falha.descricao);
       await carregar();
@@ -187,12 +198,12 @@ function ProcessosPage() {
       setErro(`Não foi possível mover ${card.numero || card.cardId}: ${(e as Error).message}`);
     } finally { setMovendo(false); setArrastando(null); }
   };
-  const soltarNaSecao = (e: React.DragEvent<HTMLDivElement>, secao: number) => {
+  const soltarNaColuna = (e: React.DragEvent<HTMLDivElement>, colunaId: number) => {
     e.preventDefault();
-    const cardId = Number(e.dataTransfer.getData('text/plain'));
-    const card = cardsKanban.find((c) => c.cardId === cardId);
-    if (card) void moverProximaEtapa(card, secao);
+    const card = cardsKanban.find((c) => c.cardId === Number(e.dataTransfer.getData('text/plain')));
+    if (card) void moverPara(card, colunaId);
   };
+  const diasNaColuna = (c: CartaoQuadro) => (c.naColunaDesde ? Math.max(0, Math.floor((agora - Date.parse(c.naColunaDesde)) / 86_400_000)) : null);
 
   if (permissao && !permissao.permitido) {
     return (
@@ -303,23 +314,37 @@ function ProcessosPage() {
 
       {erro && <p className="rel-notice rel-notice-error">{erro}</p>}
 
-      {visualizacao === 'kanban' && <section className="grid items-start gap-3 overflow-x-auto pb-2 sm:grid-cols-2 xl:grid-cols-5">
-        {[1, 2, 3, 4, 5].map((secao) => (
-          <div key={secao} onDragOver={(e) => e.preventDefault()} onDrop={(e) => soltarNaSecao(e, secao)} className={`min-h-64 rounded-xl border p-3 transition-colors ${(arrastando ? (cardsKanban.find((c) => c.cardId === arrastando)?.secao ?? -1) + 1 === secao : false) ? 'border-[var(--rel-primary)] bg-[var(--rel-primary-soft)]' : 'border-[var(--rel-line)] bg-[var(--rel-bg)]'}`}>
-            <header className="mb-3 flex items-center justify-between"><h2 className="font-semibold">{ROTULO_SECAO[secao]}</h2><span className="rel-tag rel-tag-info">{cardsKanban.filter((c) => c.secao === secao).length}</span></header>
-            <div className="space-y-2">
-              {cardsKanban.filter((c) => c.secao === secao).map((card) => (
-                <article key={card.cardId} draggable={!movendo && !card.bloqueado && secao < 5} onDragStart={(e) => { setArrastando(card.cardId); e.dataTransfer.setData('text/plain', String(card.cardId)); }} onDragEnd={() => setArrastando(null)} onClick={() => urlCartao.abrir(String(card.cardId))} className={`cursor-pointer rounded-lg border border-[var(--rel-line)] bg-[var(--rel-surface)] p-3 shadow-sm ${card.bloqueado ? 'opacity-60' : 'hover:border-[var(--rel-primary)]'} ${arrastando === card.cardId ? 'opacity-40' : ''}`}>
-                  <div className="mb-2 flex items-start justify-between gap-2"><span className="rel-mono text-xs">{card.numero ? formataNumero(card.numero) : card.cardId}</span>{!card.bloqueado && secao < 5 && <GripVertical size={16} className="text-[var(--rel-muted)]" aria-label="Arraste para a próxima etapa"/>}</div>
-                  <strong className="block text-sm">{card.titulo}</strong><p className="rel-desc mt-1">{card.coluna}</p>{card.bloqueado && <span className="rel-tag rel-tag-error mt-2">Bloqueado</span>}
-                  {!card.bloqueado && secao < 5 && <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-1 text-[11px] text-[var(--rel-muted)]"><ArrowDown size={12}/> Arraste para a próxima etapa</p><button type="button" disabled={movendo} onClick={(e) => { e.stopPropagation(); void moverProximaEtapa(card, secao + 1); }} className="rel-btn rel-btn-ghost rel-btn-sm">Avançar</button></div>}
-                </article>
-              ))}
+      {visualizacao === 'kanban' && <section className="flex items-start gap-3 overflow-x-auto pb-2">
+        {colunasKanban.map((coluna) => {
+          const cartoes = cardsKanban.filter((c) => c.colunaId === coluna.id);
+          return (
+            <div key={coluna.id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => soltarNaColuna(e, coluna.id)} className={`min-h-64 w-72 shrink-0 rounded-xl border p-3 transition-colors ${arrastando ? 'border-dashed border-[var(--rel-primary)]' : 'border-[var(--rel-line)]'} bg-[var(--rel-bg)]`}>
+              <header className="mb-3"><span className="rel-desc text-[11px] uppercase tracking-wide">{ROTULO_SECAO[coluna.secao ?? 0] ?? 'Outra fase'}</span><div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{coluna.nome}</h2><span className="rel-tag rel-tag-info">{cartoes.length}</span></div></header>
+              <div className="space-y-2">
+                {cartoes.map((card) => {
+                  const dias = diasNaColuna(card);
+                  return (
+                    <article key={card.cardId} draggable={!movendo && !card.bloqueado} onDragStart={(e) => { setArrastando(card.cardId); e.dataTransfer.setData('text/plain', String(card.cardId)); }} onDragEnd={() => setArrastando(null)} onClick={() => urlCartao.abrir(String(card.cardId))} className={`cursor-pointer rounded-lg border border-[var(--rel-line)] bg-[var(--rel-surface)] p-3 shadow-sm ${card.bloqueado ? 'opacity-60' : 'hover:border-[var(--rel-primary)]'} ${arrastando === card.cardId ? 'opacity-40' : ''}`}>
+                      <div className="mb-2 flex items-start justify-between gap-2"><span className="rel-mono text-xs">{card.numero ? formataNumero(card.numero) : card.cardId}</span>{!card.bloqueado && <GripVertical size={16} className="text-[var(--rel-muted)]" aria-label="Arraste para outra coluna" />}</div>
+                      <strong className="block text-sm">{card.titulo}</strong>
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {card.tipo && <span className="rel-tag">{card.tipo}</span>}
+                        {card.prioridade !== null && <span className={`rel-tag ${card.prioridade <= 2 ? 'rel-tag-error' : ''}`}>{ROTULO_PRIORIDADE[card.prioridade] ?? `Prioridade ${card.prioridade}`}</span>}
+                        {card.prazo && <span className="rel-tag">Prazo {card.prazo.slice(0, 10).split('-').reverse().join('/')}</span>}
+                        {dias !== null && <span className={`rel-tag ${dias >= 15 ? 'rel-tag-alert' : ''}`}>{dias} dia(s) na coluna</span>}
+                        {card.bloqueado && <span className="rel-tag rel-tag-error">Bloqueado</span>}
+                      </div>
+                      <p className="rel-desc mt-1">{card.responsavel || 'Sem responsável'}</p>
+                      {!card.bloqueado && <label className="mt-2 block" onClick={(e) => e.stopPropagation()}><span className="sr-only">Mover {card.numero || card.cardId} para</span><select className="rel-input text-xs" disabled={movendo} value={card.colunaId} onChange={(e) => void moverPara(card, Number(e.target.value))}>{colunasKanban.map((c) => <option key={c.id} value={c.id}>{ROTULO_SECAO[c.secao ?? 0] ? `${ROTULO_SECAO[c.secao ?? 0]} · ` : ''}{c.nome}</option>)}</select></label>}
+                    </article>
+                  );
+                })}
+              </div>
+              {!cartoes.length && <p className="rel-empty text-xs">Solte aqui para mover o cartão.</p>}
             </div>
-            {!cardsKanban.some((c) => c.secao === secao) && <p className="rel-empty text-xs">Solte aqui para avançar o cartão.</p>}
-          </div>
-        ))}
-        {movendo && <p className="rel-desc col-span-full">Validando critérios de saída e atualizando o Businessmap…</p>}
+          );
+        })}
+        {movendo && <p className="rel-desc">Validando critérios de saída e atualizando o Businessmap…</p>}
       </section>}
 
       {visualizacao === 'lista' && filtros.mostrar !== 'sem' && (

@@ -1,4 +1,4 @@
-import { assuntosRepetidos, desempenhoPorPessoa, leituras, periodoLivre, resumoSla } from './indicadores';
+import { assuntosRepetidos, desempenhoPorPessoa, leituras, periodoLivre, resumoSla, tempoESlaPorPessoa } from './indicadores';
 import type { Analise } from './analise';
 import type { ItemFila } from '../chamados/verificacao/classifica';
 
@@ -77,5 +77,18 @@ describe('leituras', () => {
   it('inclui SLA vencido e chamados antigos', () => {
     const sla = { comRelogio: 4, vencidos: 1, ate8: 1, ate24: 1, mais24: 1, pausados: 0, semRelogio: 0, noPrazo: 75, antigos: 2, vencidosPorPessoa: [] };
     expect(leituras({ ...base, sla }).join(' ')).toMatch(/1 chamado\(s\) estão com o SLA vencido; 75%.*2 chamado\(s\) abertos há mais de 30 dias/);
+  });
+});
+
+describe('tma e sla por pessoa', () => {
+  it('mede o tempo dos fechados no periodo e o prazo da fila de cada analista', () => {
+    const a = analise({
+      abertos: [linha(1, 'Ana')],
+      doPeriodo: [linha(1, 'Ana'), { ...linha(2, 'Ana'), dataConclusao: '2026-12-03' }, { ...linha(3, 'Ana'), dataConclusao: '2026-12-05' }, linha(4, 'Bruno')],
+    });
+    const item = (operador: string, faixa: ItemFila['faixa']) => ({ operador, faixa, local: 'mesa' }) as ItemFila;
+    const r = tempoESlaPorPessoa(a, [item('Ana', 'vencido'), item('Ana', 'ate8'), item('Ana', 'pausado'), item('Bruno', 'mais24')]);
+    expect(r.get('Ana')).toEqual({ tmaDias: 3, medidos: 2, comRelogio: 2, vencidos: 1, noPrazo: 50 });
+    expect(r.get('Bruno')).toEqual({ tmaDias: null, medidos: 0, comRelogio: 1, vencidos: 0, noPrazo: 100 });
   });
 });

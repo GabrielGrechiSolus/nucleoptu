@@ -13,6 +13,7 @@ import { BotoesAcao, COLECAO_VINCULOS, Historico, estiloStatus } from '../chamad
 import { ROTULO_STATUS, ROTULO_STATUS_CURTO, STATUS_ABERTOS, STATUS_FILA, StatusAplicacao, Vinculo, ehDono, ehSolicitante, pendenciasPara } from '../chamados/aplicacao';
 import CampoBusca from '../components/CampoBusca';
 import { corresponde } from '../busca/motor';
+import SituacaoBm, { useQuadroPorNumero } from '../chamados/SituacaoBm';
 
 type Aba = 'aplicar' | 'continuar' | 'meus' | 'todos';
 
@@ -26,6 +27,7 @@ function FilaPage() {
   const [busca, setBusca] = useState('');
   const [fStatus, setFStatus] = useState<'' | StatusAplicacao>('');
   const [ocultaFechados, setOcultaFechados] = useState(true);
+  const quadro = useQuadroPorNumero();
   const url = useDetalheNaUrl('pedido');
   const { sort, toggleSort } = useSort({ key: 'atualizado', dir: 'desc' });
 
@@ -186,7 +188,7 @@ function FilaPage() {
               const precisaDeMim = (ehDono(v, eu) && v.donoLogins.length > 0 && (v.aplicacao === 'aberto' || v.aplicacao === 'aplicando')) || (v.aplicacao === 'aplicado' && ehSolicitante(v, eu));
               return (
                 <tr key={v.id} onClick={() => url.abrir(v.id)} className={`rel-row ${precisaDeMim ? 'bg-sky-500/5' : ''}`}>
-                  <td className="rel-mono whitespace-nowrap px-3 py-2"><Link href={url.hrefDe(v.id)} onClick={(e) => e.stopPropagation()} className="rel-link">{v.chamadoNumero}</Link></td>
+                  <td className="rel-mono whitespace-nowrap px-3 py-2"><Link href={url.hrefDe(v.id)} onClick={(e) => e.stopPropagation()} className="rel-link">{v.chamadoNumero}</Link><div className="mt-1"><SituacaoBm cartao={quadro.get(v.chamadoNumero.replace(/\D/g, ''))} /></div></td>
                   <td className="px-3 py-2"><div className="font-medium">{v.cliente}</div><div className="max-w-[320px] truncate text-xs text-zinc-400">{v.assunto}</div></td>
                   <td className="hidden px-3 py-2 md:table-cell"><span className="font-mono text-zinc-300">{v.contextoNumero}</span><div className="max-w-[260px] truncate text-xs text-zinc-400">{v.contextoAssunto}</div></td>
                   <td className="hidden px-3 py-2 text-zinc-300 lg:table-cell">{v.donoNomes.join(', ') || '—'}</td>

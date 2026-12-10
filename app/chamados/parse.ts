@@ -235,24 +235,3 @@ export function montaChamado(pasta: string, arquivos: Record<string, string>): C
     docs,
   };
 }
-
-// Agrupa arquivos escolhidos por pasta (input com webkitdirectory) e monta os chamados.
-export async function lerPasta(files: File[]): Promise<Chamado[]> {
-  const porPasta = new Map<string, File[]>();
-  for (const f of files) {
-    const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
-    const partes = rel.split('/');
-    if (partes.length < 2 || !/\.md$/i.test(f.name)) continue;
-    const pasta = partes[partes.length - 2];
-    if (!numeroDaPasta(pasta)) continue; // só .md direto na pasta do chamado
-    porPasta.set(pasta, [...(porPasta.get(pasta) ?? []), f]);
-  }
-  const out: Chamado[] = [];
-  for (const [pasta, lista] of porPasta) {
-    const arquivos: Record<string, string> = {};
-    for (const f of lista) arquivos[f.name] = await f.text();
-    const c = montaChamado(pasta, arquivos);
-    if (c) out.push(c);
-  }
-  return out.sort((a, b) => b.id.localeCompare(a.id));
-}

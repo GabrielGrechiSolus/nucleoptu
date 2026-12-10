@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-import { FaUserAstronaut, FaUserCircle, FaUserGraduate, FaUserNinja, FaUserTie } from 'react-icons/fa';
 import { PRESENCA_VALIDA_MS } from '../presenca';
 
 export type Status = 'online' | 'ocupado' | 'ausente' | 'nao-perturbe' | 'ferias' | 'folga' | 'pausa';
@@ -18,23 +16,17 @@ export const corDe = (p: Pessoa) => (ativo(p) ? STATUS.find((s) => s.value === p
 export const rotuloDe = (p: Pessoa) => (ativo(p) ? STATUS.find((s) => s.value === p.status)?.label || 'Disponível' : 'Offline');
 export const nomeDe = (p: Pessoa) => p.name || p.email || 'Usuário';
 
-const AVATARES = [FaUserAstronaut, FaUserTie, FaUserGraduate, FaUserNinja, FaUserCircle];
-const ROUPAS = ['#2563eb', '#7c3aed', '#0d9488', '#db2777', '#ea580c', '#4f46e5'];
-const indice = (p: Pessoa, tamanho: number) => [...(p.uid || p.name || '?')].reduce((t, l) => t + l.charCodeAt(0), 0) % tamanho;
+const iniciais = (p: Pessoa) => nomeDe(p).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((n) => n[0]?.toUpperCase()).join('') || '?';
 
 export function Rosto({ pessoa }: { pessoa: Pessoa }) {
-  if (pessoa.avatar) return <img src={pessoa.avatar} alt="" />;
-  const Avatar = AVATARES[indice(pessoa, AVATARES.length)];
-  return <Avatar aria-hidden="true" />;
+  if (pessoa.avatar) return <img src={pessoa.avatar} alt="" className="h-full w-full object-cover" />;
+  return <span aria-hidden="true" className="text-[0.7em] font-bold">{iniciais(pessoa)}</span>;
 }
 
-export function Personagem({ pessoa, andando = false, sentado = false }: { pessoa: Pessoa; andando?: boolean; sentado?: boolean }) {
-  const estilo = { '--roupa': ROUPAS[indice(pessoa, ROUPAS.length)], '--status': corDe(pessoa) } as CSSProperties;
+export function Avatar({ pessoa, tamanho = 'h-9 w-9' }: { pessoa: Pessoa; tamanho?: string }) {
   return (
-    <span className={`personagem ${andando ? 'is-andando' : ''} ${sentado ? 'is-sentado' : ''} ${ativo(pessoa) ? '' : 'is-offline'}`} style={estilo} title={`${nomeDe(pessoa)} · ${rotuloDe(pessoa)}`}>
-      <span className="personagem-cabeca"><Rosto pessoa={pessoa} /><i /></span>
-      <span className="personagem-corpo" />
-      <span className="personagem-pernas"><b /><b /></span>
+    <span className={`relative inline-grid ${tamanho} shrink-0 place-items-center overflow-hidden rounded-full border-2 bg-[var(--rel-primary-soft)] text-[var(--rel-primary)] shadow-sm ${ativo(pessoa) ? '' : 'opacity-50 grayscale'}`} style={{ borderColor: corDe(pessoa) }} title={`${nomeDe(pessoa)} · ${rotuloDe(pessoa)}`}>
+      <Rosto pessoa={pessoa} />
     </span>
   );
 }

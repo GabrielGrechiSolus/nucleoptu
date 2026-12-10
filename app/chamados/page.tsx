@@ -1,12 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import withAuth from '../components/withAuth';
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
-import { db, auth } from '../../firebase';
-import { FolderSearch, Upload, FileText, Copy } from 'lucide-react';
-import { Chamado, lerPasta, ROTULO_SITUACAO, ROTULO_TIPO } from './parse';
-import { CAMPOS_REGRA, MODELO_REGRA } from './modelo';
+import { Chamado, ROTULO_SITUACAO, ROTULO_TIPO } from './parse';
 import { SortTh, sortRows, useSort } from '../components/SortableTable';
 import { FILTROS_VAZIOS, filtraChamados, pertenceAba, type Tri } from './filtro';
 import FiltrosChamados, { type AbaChamados, type FiltrosTela } from './FiltrosChamados';
@@ -15,11 +11,10 @@ import { semGitChamado } from './semgit';
 import { BmColuna } from './BmPainel';
 import { soDigitos, type RegistroBm } from './bmRegistro';
 import { lerRegistrosBm } from './bmSync';
-import { descartaChamadosSalvos, invalidaChamados, lerChamados } from './chamadosDados';
-import BotaoAtualizarDados from '../components/BotaoAtualizarDados';
+import { lerChamados } from './chamadosDados';
 import DetalheChamado from './DetalheChamado';
 import Link from 'next/link';
-import TelaDetalhe, { useDetalheNaUrl, useDetalheNoHistorico } from '../components/TelaDetalhe';
+import { useDetalheNaUrl } from '../components/TelaDetalhe';
 import { previsaoDe } from './previsao';
 import { EVENTO_DADOS_ATUALIZADOS } from '../components/eventosDados';
 import { atencaoDe, concluido, ehReport, reportsAtivos, reportsPorNumero, type CartaoQuadro } from './bmQuadro';
@@ -35,10 +30,6 @@ import { COR_ATENCAO, ROTULO_ATENCAO } from './rotulosCartao';
 import { lerQuadroBm } from './bmQuadroSync';
 import { usePrevisaoRevisao } from './usePrevisaoRevisao';
 
-
-const COLECAO = 'chamados';
-
-const tokenDoLogin = async () => (await (auth.currentUser as unknown as { getIdToken(): Promise<string> } | null)?.getIdToken()) ?? '';
 
 const dataParaNumero = (d: string) => {
   const m = d.match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -132,7 +123,6 @@ function ChamadosPage() {
   const [fAutor, setFAutor] = useState('');
   const [fRevision, setFRevision] = useState('');
   const urlChamado = useDetalheNaUrl('chamado');
-  const urlModelo = useDetalheNaUrl('modelo');
   const urlBusca = useDetalheNaUrl('busca');
   const urlAba = useDetalheNaUrl('aba');
   const urlCartao = useDetalheNaUrl('cartao');
@@ -142,39 +132,8 @@ function ChamadosPage() {
   const [visao, setVisao] = useState<'contextos' | 'consultas' | 'fila'>('contextos');
   const [quadroLido, setQuadroLido] = useState(false);
   const [agora] = useState(() => Date.now());
-  const [previa, setPrevia] = useState<Chamado[] | null>(null);
-  const [gravando, setGravando] = useState(false);
-  const [substituir, setSubstituir] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [mostraImportar, setMostraImportar] = useState(false);
-  const pastaRef = useRef<HTMLInputElement>(null);
-  const [caminho, setCaminho] = useState('C:/RepositorioGit/claude/contextos_prs');
-  const [lendo, setLendo] = useState(false);
-  const [importPermitido, setImportPermitido] = useState<boolean | null>(null);
-  const [importMotivo, setImportMotivo] = useState('');
   const { sort, toggleSort } = useSort({ key: 'publicado', dir: 'desc' });
 
-  useEffect(() => {
-    tokenDoLogin()
-      .then((token) => fetch('/api/chamados/importar', { headers: { Authorization: `Bearer ${token}` } }))
-      .then((r) => r.json())
-      .then((j) => {
-        setImportPermitido(!!j.permitido);
-        setImportMotivo(j.motivo ?? '');
-        if (j.pasta) setCaminho(j.pasta);
-      })
-      .catch(() => {
-        setImportPermitido(false);
-        setImportMotivo('Não foi possível confirmar se a importação está liberada.');
-      });
-  }, []);
-
-  useEffect(() => {
-    try {
-      const salvo = localStorage.getItem('chamados-caminho');
-      if (salvo) setCaminho(salvo);
-    } catch {}
-  }, []);
 
   const carregar = useCallback(async (atualizar = false) => {
     setCarregando(true);
@@ -228,79 +187,6 @@ function ChamadosPage() {
     return () => window.removeEventListener(EVENTO_DADOS_ATUALIZADOS, recarrega);
   }, [carregar, carregaQuadro]);
 
-  const aoEscolherPasta = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const arquivos = Array.from(e.target.files ?? []);
-    e.target.value = '';
-    if (!arquivos.length) return;
-    setMsg('');
-    const lidos = await lerPasta(arquivos);
-    if (!lidos.length) {
-      setMsg('Nenhum chamado encontrado. Escolha a pasta que contém as pastas dos chamados (ou a pasta de um chamado).');
-      return;
-    }
-    setPrevia(lidos);
-  };
-
-  const lerDoCaminho = async () => {
-    setMsg('');
-    setLendo(true);
-    try {
-      const r = await fetch('/api/chamados/importar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await tokenDoLogin()}` }, body: JSON.stringify({ caminho }) });
-      const j = await r.json();
-      if (!r.ok) {
-        setMsg(j.erro ?? 'Não foi possível ler a pasta.');
-        return;
-      }
-      if (!j.chamados.length) {
-        setMsg('Nenhum chamado encontrado nessa pasta.');
-        return;
-      }
-      try {
-        localStorage.setItem('chamados-caminho', caminho);
-      } catch {}
-      setPrevia(j.chamados as Chamado[]);
-    } catch {
-      setMsg('Não foi possível ler a pasta. Tente novamente.');
-    } finally {
-      setLendo(false);
-    }
-  };
-
-  const gravar = async () => {
-    if (!previa) return;
-    setGravando(true);
-    try {
-      const por = auth.currentUser?.email ?? '';
-      for (let i = 0; i < previa.length; i += 20) {
-        const lote = writeBatch(db);
-        for (const c of previa.slice(i, i + 20)) lote.set(doc(db, COLECAO, c.id), { ...c, importadoEm: serverTimestamp(), importadoPor: por });
-        await lote.commit();
-        invalidaChamados();
-      }
-      // Substituir tudo: remove da coleção os chamados que não estão na importação.
-      const sobrando = substituir ? itens.filter((i) => !previa.some((p) => p.id === i.id)) : [];
-      for (let i = 0; i < sobrando.length; i += 400) {
-        const lote = writeBatch(db);
-        for (const c of sobrando.slice(i, i + 400)) lote.delete(doc(db, COLECAO, c.id));
-        await lote.commit();
-        await descartaChamadosSalvos();
-      }
-      setMsg(
-        `${previa.length} chamado(s) importado(s). Quem já existia foi atualizado.${substituir ? ` ${sobrando.length} chamado(s) que não estavam na pasta foram removidos da lista.` : ''}`,
-      );
-      setSubstituir(false);
-      setPrevia(null);
-      await carregar();
-    } catch (e) {
-      console.error(e);
-      const codigo = (e as { code?: string })?.code ?? 'erro desconhecido';
-      setItens((atual) => [...previa, ...atual.filter((i) => !previa.some((p) => p.id === i.id))]);
-      setPrevia(null);
-      setMsg(`Não foi possível gravar no Firestore (${codigo}${codigo === 'permission-denied' ? ': as regras não permitem escrever na coleção chamados' : ''}). Os chamados lidos estão exibidos abaixo, mas não foram salvos e somem ao atualizar a página.`);
-    } finally {
-      setGravando(false);
-    }
-  };
 
   const clientes = useMemo(() => [...new Set(itens.map((i) => i.cliente).filter(Boolean))].sort(), [itens]);
   const modulos = useMemo(() => [...new Set(itens.map((i) => i.modulo).filter(Boolean))].sort(), [itens]);
@@ -377,14 +263,6 @@ function ChamadosPage() {
     setBusca(texto);
   };
 
-  const copiarModelo = async () => {
-    try {
-      await navigator.clipboard.writeText(MODELO_REGRA);
-      setMsg('Modelo copiado. Salve como REGRA.md na pasta do chamado.');
-    } catch {
-      setMsg('Não foi possível copiar automaticamente; selecione o texto do modelo e copie.');
-    }
-  };
 
   const mudaFiltro = <K extends keyof FiltrosTela>(campo: K, valor: FiltrosTela[K]) => {
     const define: { [C in keyof FiltrosTela]: (v: FiltrosTela[C]) => void } = {
@@ -403,13 +281,8 @@ function ChamadosPage() {
   };
 
   const aberto = useMemo(() => (urlChamado.valor ? itens.find((c) => c.id === urlChamado.valor) ?? null : null), [itens, urlChamado.valor]);
-  const mostraModelo = urlModelo.valor === '1';
-  const voltarPrevia = useDetalheNoHistorico(!!previa, () => {
-    setPrevia(null);
-    setSubstituir(false);
-  });
 
-  if (((urlChamado.valor || mostraModelo) && carregando) || (urlCartao.valor && !quadroLido)) return <p className="rel-desc">Carregando...</p>;
+  if ((urlChamado.valor && carregando) || (urlCartao.valor && !quadroLido)) return <p className="rel-desc">Carregando...</p>;
 
   const cartaoAberto = urlCartao.valor ? quadro.find((c) => String(c.cardId) === urlCartao.valor) : undefined;
   if (cartaoAberto) {
@@ -430,131 +303,8 @@ function ChamadosPage() {
     );
   }
 
-  if (previa) {
-    const sobra = itens.filter((i) => !previa.some((p) => p.id === i.id)).length;
-    return (
-      <TelaDetalhe
-        onVoltar={voltarPrevia}
-        rotuloVoltar="Voltar à lista"
-        cabecalho={
-          <div>
-            <h1 className="rel-title">Importar {previa.length} chamado(s)</h1>
-            <p className="rel-desc">Chamados que já existem serão atualizados com o conteúdo atual das pastas.</p>
-          </div>
-        }
-        rodape={
-          <>
-            <span className="rel-desc">{previa.length} chamado(s) na pasta escolhida.</span>
-            <div className="flex gap-2">
-              <button onClick={voltarPrevia} disabled={gravando} className="rel-btn rel-btn-ghost">Cancelar</button>
-              <button onClick={gravar} disabled={gravando} className="rel-btn rel-btn-primary">{gravando ? 'Gravando...' : 'Gravar'}</button>
-            </div>
-          </>
-        }
-      >
-        <section className="rel-box">
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={substituir} onChange={(e) => setSubstituir(e.target.checked)} />
-            <span>
-              <strong>Substituir tudo:</strong> remover da lista os chamados que não estão nesta pasta.{' '}
-              {substituir
-                ? `Serão removidos ${sobra} chamado(s) da lista do sistema (as pastas no computador não são apagadas).`
-                : `${sobra} chamado(s) da lista não estão nesta pasta e serão mantidos.`}
-            </span>
-          </label>
-        </section>
-        <section className="rel-box">
-          <ul className="rel-list text-sm">
-            {previa.map((c) => (
-              <li key={c.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-zinc-800 pb-2 last:border-0">
-                <span><span className="rel-mono">{c.numero}</span> {c.cliente} — {c.assunto}</span>
-                <span className="rel-desc whitespace-nowrap">{c.temRegra ? 'REGRA.md · ' : ''}{itens.some((i) => i.id === c.id) ? 'atualiza' : 'novo'}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </TelaDetalhe>
-    );
-  }
-
-  if (mostraModelo) {
-    return (
-      <TelaDetalhe
-        onVoltar={urlModelo.voltar}
-        rotuloVoltar="Voltar à lista"
-        cabecalho={
-          <>
-            <div className="min-w-0">
-              <h1 className="rel-title">Modelo de contexto (REGRA.md)</h1>
-              <p className="rel-desc">
-                Um arquivo <code>REGRA.md</code> dentro da pasta de cada chamado (por exemplo <code>568.361-unimed-limeira/REGRA.md</code>), escrito em linguagem de regra de negócio.
-                Depois, use “Importar chamados”.
-              </p>
-            </div>
-            <button onClick={copiarModelo} className="rel-btn rel-btn-primary"><Copy className="h-4 w-4" /> Copiar modelo</button>
-          </>
-        }
-      >
-        {msg && <div className="rel-notice">{msg}</div>}
-        <section className="rel-box">
-          <pre className="rel-pre rel-pre-lg">{MODELO_REGRA}</pre>
-        </section>
-        <section className="rel-box">
-          <h3 className="rel-subtitle">Campos do cabeçalho</h3>
-          <div className="rel-table-wrap">
-            <table className="w-full text-left text-xs">
-              <thead><tr><th className="px-3 py-2">Campo</th><th className="px-3 py-2">Valores</th><th className="px-3 py-2">Descrição</th></tr></thead>
-              <tbody>
-                {CAMPOS_REGRA.map((c) => (
-                  <tr key={c.campo} className="border-t border-zinc-800">
-                    <td className="px-3 py-2 font-mono text-sky-300">{c.campo}</td>
-                    <td className="px-3 py-2 font-mono text-zinc-300">{c.valores}</td>
-                    <td className="px-3 py-2 text-zinc-300">{c.descricao}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="rel-desc mt-3">
-            Sem tabela, rotina, branch, commit ou SQL no texto: a regra precisa entender sem abrir o banco ou o Delphi. Pastas sem REGRA.md continuam aparecendo, mas só com os dados lidos do CONTEXTO.md.
-          </p>
-        </section>
-      </TelaDetalhe>
-    );
-  }
-
   return (
     <div className="rel-page mx-auto max-w-7xl">
-      <header className="rel-box flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="rel-title"><FolderSearch className="h-5 w-5" /> Chamados</h1>
-          <p className="rel-desc">O que está em correção, o que já foi corrigido (e em qual revision saiu) e as regras que estavam escondidas.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BotaoAtualizarDados
-            carregando={carregando}
-            onAtualizar={() => {
-              void carregar(true);
-              lerRegistrosBm(true).then(setRegistros).catch(() => undefined);
-              carregaQuadro(true);
-            }}
-          />
-          <Link href={urlModelo.hrefDe('1')} className="rel-btn rel-btn-outline">
-            <FileText className="h-4 w-4" /> Modelo de contexto
-          </Link>
-          {importPermitido ? (
-            <button onClick={() => setMostraImportar((v) => !v)} className="rel-btn rel-btn-primary">
-              <Upload className="h-4 w-4" /> Importar chamados
-            </button>
-          ) : (
-            importPermitido === false && (
-              <span title={importMotivo} className="rel-tag">
-                <Upload className="h-4 w-4" /> Importação indisponível
-              </span>
-            )
-          )}
-        </div>
-      </header>
 
       <div className="rel-tabs rel-tela-abas" role="group" aria-label="Visão">
         {([['contextos', 'Chamados'], ['consultas', 'Consultas'], ...(comFila ? [['fila', 'Verificação da fila']] : [])] as [typeof visao, string][]).map(([id, rotulo]) => (
@@ -562,43 +312,7 @@ function ChamadosPage() {
         ))}
       </div>
 
-      {msg && <div className="rel-notice">{msg}</div>}
       {erro && <div className="rel-notice rel-notice-error">{erro}</div>}
-
-      {mostraImportar && importPermitido && (
-        <section className="rel-box space-y-3">
-          <div>
-            <div className="rel-label mb-1">Escolher a pasta no computador (a que contém as pastas dos chamados)</div>
-            <button onClick={() => pastaRef.current?.click()} className="rel-btn rel-btn-outline">
-              Escolher pasta...
-            </button>
-            <input
-              ref={pastaRef}
-              type="file"
-              className="hidden"
-              onChange={aoEscolherPasta}
-              // @ts-expect-error webkitdirectory não está nos tipos do React
-              webkitdirectory=""
-              multiple
-            />
-          </div>
-          <label className="rel-field rel-label">
-            Ou ler a pasta de contextos do servidor (somente dentro da pasta configurada no servidor)
-            <div className="flex flex-wrap gap-2">
-              <input
-                value={caminho}
-                onChange={(e) => setCaminho(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && !lendo && lerDoCaminho()}
-                placeholder="C:/RepositorioGit/claude/contextos_prs"
-                className="rel-input min-w-[240px] flex-1 font-mono"
-              />
-              <button onClick={lerDoCaminho} disabled={lendo || !caminho.trim()} className="rel-btn rel-btn-primary">
-                {lendo ? 'Lendo...' : 'Ler pasta'}
-              </button>
-            </div>
-          </label>
-        </section>
-      )}
 
       {visao === 'consultas' ? (
         <ConsultasManuais itens={itens} gitUser={pessoa.gitUser} podeRelatus={comFila} onAtualizou={() => window.dispatchEvent(new Event(EVENTO_DADOS_ATUALIZADOS))} />

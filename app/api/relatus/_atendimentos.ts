@@ -15,6 +15,8 @@ export const linhaDe = (a: Record<string, unknown>): LinhaRelatusFila => ({
   status: texto(a.status),
   destaque: texto(a.destaque),
   dataAbertura: texto(a.dataAbertura),
+  ...(texto(a.prioridade) ? { prioridade: texto(a.prioridade) } : {}),
+  ...(texto(a.dataConclusao) ? { dataConclusao: texto(a.dataConclusao) } : {}),
 });
 
 export async function perfilDoOperador(token: string): Promise<{ id: string; nome: string } | null> {

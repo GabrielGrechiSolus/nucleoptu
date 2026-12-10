@@ -37,6 +37,42 @@ export function desempenhoPorPessoa(a: Analise): { linhas: DesempenhoPessoa[]; f
   return { linhas: linhas.sort((x, y) => y.fechados - x.fechados || x.nome.localeCompare(y.nome, 'pt-BR')), fechadosEstimado: estimado };
 }
 
+export interface TempoESla {
+  tmaDias: number | null;
+  medidos: number;
+  comRelogio: number;
+  vencidos: number;
+  noPrazo: number | null;
+}
+
+export function tempoESlaPorPessoa(a: Analise, itens: ItemFila[]): Map<string, TempoESla> {
+  const mapa = new Map<string, TempoESla & { soma: number }>();
+  const de = (nome: string) => {
+    if (!mapa.has(nome)) mapa.set(nome, { tmaDias: null, medidos: 0, comRelogio: 0, vencidos: 0, noPrazo: null, soma: 0 });
+    return mapa.get(nome) as TempoESla & { soma: number };
+  };
+  const abertos = new Set(a.abertos.map((l) => String(l.numero)));
+  for (const l of a.doPeriodo) {
+    const inicio = Date.parse(l.dataAbertura);
+    const fim = Date.parse(l.dataConclusao ?? '');
+    if (abertos.has(String(l.numero)) || !l.operador || /^\./.test(l.operador) || !Number.isFinite(inicio) || !Number.isFinite(fim) || fim < inicio) continue;
+    const p = de(l.operador);
+    p.soma += (fim - inicio) / DIA_MS;
+    p.medidos++;
+  }
+  for (const i of itens) {
+    if (i.local !== 'mesa' || i.faixa === 'sem' || i.faixa === 'pausado') continue;
+    const p = de(i.operador);
+    p.comRelogio++;
+    if (i.faixa === 'vencido') p.vencidos++;
+  }
+  return new Map([...mapa].map(([nome, { soma, ...p }]) => [nome, {
+    ...p,
+    tmaDias: p.medidos ? Math.round((soma / p.medidos) * 10) / 10 : null,
+    noPrazo: p.comRelogio ? Math.round(((p.comRelogio - p.vencidos) / p.comRelogio) * 100) : null,
+  }]));
+}
+
 function contaPor(linhas: LinhaRelatusFila[], chave: (l: LinhaRelatusFila) => string): Contagem[] {
   const mapa = new Map<string, number>();
   for (const l of linhas) mapa.set(chave(l), (mapa.get(chave(l)) ?? 0) + 1);

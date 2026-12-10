@@ -6,6 +6,7 @@ import { anunciarChamadoRelatus } from '../escritorio/presencaRelatus';
 
 jest.mock('./atualizaGit', () => ({ tokenDoLogin: jest.fn(async () => 'token-de-teste') }));
 jest.mock('../escritorio/presencaRelatus', () => ({ anunciarChamadoRelatus: jest.fn(async () => undefined) }));
+jest.mock('./chamadosDados', () => ({ lerChamados: jest.fn(async () => []) }));
 
 const detalhe = {
   numero: '568361',

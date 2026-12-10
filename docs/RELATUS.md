@@ -47,7 +47,7 @@ Grupo **Relatórios** no menu lateral (a antiga aba Análise de Chamados foi ret
 |---|---|---|
 | Visão geral (`/relatorios/geral`) | fluxo do período: pendentes, abertos, fechados, saldo, sem analista, SLA no prazo, frases de leitura e gráficos por cliente e modalidade | análise do período e fila com SLA |
 | SLA e fechamento (`/relatorios/sla`) | % no prazo, vencidos, faixas, pausados, antigos (mais de 30 dias), vencidos por analista e os 15 mais atrasados | fila (`indicadores-menu/sla`) |
-| Desempenho por pessoa (`/relatorios/pessoas`) | em carteira, abertos, fechados e saldo por analista | análise do período |
+| Desempenho por pessoa (`/relatorios/pessoas`) | pendentes, abertos e fechados no período, saldo, TMA (dias entre abertura e fechamento dos chamados abertos no período e já fechados) e SLA no prazo e vencido por analista | análise do período e fila com SLA |
 | Assuntos repetidos (`/relatorios/assuntos`) | mesmo assunto por pessoa e por cliente; 3 ou mais = atenção, 6 ou mais = investigar a causa | análise do período |
 
 O período é escolhido só por **datas** (início e fim, até 400 dias; abre no mês atual, do dia 1 até hoje); o período anterior tem o mesmo tamanho. Cada leitura fica salva no navegador por 10 minutos (**Atualizar** força).

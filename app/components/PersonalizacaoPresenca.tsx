@@ -9,6 +9,7 @@ import { auth } from '../../firebase';
 import { lerChamados } from '../chamados/chamadosDados';
 import { lerQuadroBm } from '../chamados/bmQuadroSync';
 import { lerRegistrosBm } from '../chamados/bmSync';
+import { abreCopa, fechaCopa } from '../escritorio/copa';
 
 const STATUS_KEY = (uid: string) => `nucleoptu.presenca.${uid}`;
 
@@ -20,7 +21,11 @@ function corDeTexto(hex: string) {
 }
 
 export function salvarStatusLocal(uid: string, status: string) {
-  try { localStorage.setItem(STATUS_KEY(uid), status); } catch { /* armazenamento opcional */ }
+  let anterior = '';
+  try { anterior = localStorage.getItem(STATUS_KEY(uid)) || ''; localStorage.setItem(STATUS_KEY(uid), status); } catch { /* armazenamento opcional */ }
+  const falha = (e: unknown) => console.warn('Não foi possível registrar o tempo de copa.', e);
+  if (status === 'pausa' && anterior !== 'pausa') void abreCopa(uid, auth.currentUser?.displayName || auth.currentUser?.email || 'Usuário').catch(falha);
+  if (anterior === 'pausa' && status !== 'pausa') void fechaCopa(uid).catch(falha);
 }
 
 export default function PersonalizacaoPresenca() {

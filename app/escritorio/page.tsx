@@ -11,7 +11,8 @@ import { carregarFontesChat, carregarUsuariosNucleo, salvarStatusLocal } from '.
 import { corresponde } from '../busca/motor';
 import LousaEquipe from './LousaEquipe';
 import Planta3D from './Planta3D';
-import Copa from './Copa';
+import QuadrosEscritorio from './QuadrosEscritorio';
+import { podeVerRelatus } from '../chamados/relatusAcesso';
 import SalasReuniao, { type SalaAberta } from './SalasReuniao';
 import { STATUS, ativo, nomeDe, rotuloDe, type Pessoa, type Status } from './comum';
 import { MESAS_PADRAO, lePlanta, mudaCadeiras, removeMesa, type Lado, type Planta, type ReuniaoProgramada } from './planta';
@@ -84,7 +85,6 @@ function EscritorioPage() {
   const removidos = useMemo(() => new Set(planta.removidos), [planta.removidos]);
   const equipe = useMemo(() => todas.filter((p) => !removidos.has(p.uid)), [todas, removidos]);
   const self = equipe.find((p) => p.uid === user?.uid);
-  const naCopa = equipe.filter((p) => ativo(p) && p.status === 'pausa');
   const emAtividade = equipe.filter(ativo).length;
   const meuNome = user?.displayName || user?.email || 'Usuário';
   const homeHoje = (p: Pessoa) => p.homeOfficeDays?.includes(new Date().getDay()) === true;
@@ -195,9 +195,11 @@ function EscritorioPage() {
 
       <LousaEquipe />
 
+      <QuadrosEscritorio pessoas={equipe} programadas={planta.reunioes} abertas={salas} podeFila={podeVerRelatus(user?.email)} onEntrar={(id, nome) => void entrarSala(id, nome)} />
+
       <section className="rel-box border border-[var(--rel-line)]">
         <div className="rel-section-head">
-          <div><h2 className="font-semibold">Lugares</h2><p className="rel-desc">Escolha uma cadeira vazia. O balão mostra o chamado que a pessoa está consultando no Relatus.</p></div>
+          <div><h2 className="font-semibold">Lugares</h2><p className="rel-desc">Escolha uma cadeira vazia. O balão azul mostra o chamado que a pessoa está consultando no Relatus.</p></div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" aria-pressed={configurando} onClick={() => setConfigurando((v) => !v)}><Settings2 size={15} />{configurando ? 'Concluir configuração' : 'Configurar escritório'}</button>
             {configurando && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" disabled={salvandoPlanta} onClick={() => void salvarPlanta({ mesas: [...planta.mesas, { id: `mesa-${Date.now()}`, nome: `Mesa ${planta.mesas.length + 1}`, norte: 4, sul: 4 }] })}><Plus size={15} /> Adicionar mesa</button>}
@@ -225,8 +227,8 @@ function EscritorioPage() {
           <SalasReuniao programadas={planta.reunioes} abertas={salas} pessoas={equipe} meuUid={user?.uid} configurando={configurando} salvando={salvandoPlanta} onEntrar={(id, nome) => void entrarSala(id, nome)} onSalvar={(reunioes: ReuniaoProgramada[]) => void salvarPlanta({ reunioes })} />
         </section>
         <section className="rel-box border border-[var(--rel-line)]">
-          <div className="rel-section-head"><div><h2 className="flex items-center gap-2 font-semibold"><Coffee size={18} /> Copa</h2><p className="rel-desc">Quem sai para o café atravessa a porta e aparece aqui.</p></div></div>
-          <Copa pessoas={naCopa} meuUid={user?.uid} naCopa={status === 'pausa'} onAlternar={() => void atualizar(status === 'pausa' ? 'online' : 'pausa')} />
+          <div className="rel-section-head"><div><h2 className="flex items-center gap-2 font-semibold"><Coffee size={18} /> Copa</h2><p className="rel-desc">Ao ir para a copa, seu chamado fica em standby; ao abrir um chamado, você volta sozinho.</p></div><button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => void atualizar(status === 'pausa' ? 'online' : 'pausa')}><Coffee size={15} />{status === 'pausa' ? 'Voltar à mesa' : 'Ir para a copa'}</button></div>
+          {!convitesCafe.length && <p className="rel-desc mt-3">Nenhum convite para café.</p>}
           {convitesCafe.length > 0 && <div className="mt-3 grid gap-2">{convitesCafe.map((c) => {
             const recebido = c.anfitriaoUid !== user?.uid;
             const resposta = c.aceitaram?.includes(user?.uid || '') ? 'Você topou' : c.recusaram?.includes(user?.uid || '') ? 'Você não vai' : '';

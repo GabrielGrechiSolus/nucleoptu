@@ -5,6 +5,7 @@ import { RefreshCw, Search } from 'lucide-react';
 import RelatusDetalhes from './RelatusDetalhes';
 import { ConsultaSalva, consultaSalva, obtemRelatus } from './relatusCache';
 import RelatusResumo from './RelatusResumo';
+import ChamadoAnterior from './ChamadoAnterior';
 import { anunciarChamadoRelatus } from '../escritorio/presencaRelatus';
 
 export default function RelatusPanel({ chamadoInicial }: { chamadoInicial: string }) {
@@ -63,6 +64,7 @@ export default function RelatusPanel({ chamadoInicial }: { chamadoInicial: strin
         <span className="rel-desc">Consulta salva em {new Date(consulta.salvoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
         <button type="button" onClick={() => void consultar(dados.numero ?? numero, true)} disabled={carregando} className="rel-btn rel-btn-sm rel-btn-outline"><RefreshCw size={13} />Atualizar</button>
       </div>
+      {dados.anterior && <ChamadoAnterior key={dados.anterior} numero={dados.anterior} />}
       <RelatusResumo dados={dados} />
       <RelatusDetalhes key={dados.numero} dados={dados} />
     </div>}

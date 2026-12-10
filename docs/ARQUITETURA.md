@@ -68,7 +68,6 @@ Next.js 16 (App Router), React 19.2, TypeScript, Tailwind CSS, `lucide-react`, `
 | `/api/bm/cartao` | POST | logado + chave BM | detalhe do cartão |
 | `/api/bm/quadro` | POST | logado + chave BM | cartões dos quadros |
 | `/api/bm/processo` | GET, POST | perfis liberados + chave pessoal | permissão, leitura, simulação e **gravação** no BM |
-| `/api/chamados/importar` | GET, POST | logado | ler contextos de `CONTEXTOS_DIR` |
 | `/api/conexoes` | GET, POST, DELETE | logado | cadastro de conexões |
 | `/api/conexoes/senha` | POST | logado | revelar uma senha (auditado) |
 | `/api/git/perfil` | GET | logado, com Git | usuário e PRs |

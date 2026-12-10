@@ -10,14 +10,14 @@ import { analiseSalva, filaSalva, gravaMetas, lerAnalise, lerFila, lerHistorico,
 import { Barras, Tendencia, Variacao } from './Graficos';
 import { baixaCsv, paraCsv } from './csv';
 import { METAS_VAZIAS, avaliaEquipe, avaliaPessoas, metaDaPessoa, type Metas, type PontoMensal } from './metas';
-import { LIMITE_ATENCAO, assuntosRepetidos, desempenhoPorPessoa, leituras, resumoSla, type ResumoSla } from './indicadores';
+import { LIMITE_ATENCAO, assuntosRepetidos, desempenhoPorPessoa, leituras, resumoSla, tempoESlaPorPessoa, type ResumoSla } from './indicadores';
 
 export type Visao = 'geral' | 'sla' | 'pessoas' | 'assuntos' | 'metas';
 
 const TITULOS: Record<Visao, { titulo: string; descricao: string }> = {
   geral: { titulo: 'Visão geral', descricao: 'Como está o fluxo de chamados: o que entrou, o que saiu e onde a fila aperta.' },
   sla: { titulo: 'SLA e fechamento', descricao: 'Quanto da fila está no prazo, o que venceu e o que está parado há muito tempo.' },
-  pessoas: { titulo: 'Desempenho por pessoa', descricao: 'Chamados em carteira, abertos e fechados no período, por analista.' },
+  pessoas: { titulo: 'Desempenho por pessoa', descricao: 'Pendentes, fechados no período, tempo médio de atendimento (TMA) e SLA, por analista.' },
   metas: { titulo: 'Metas', descricao: 'Metas batidas por pessoa e pela equipe no período, e a evolução mês a mês.' },
   assuntos: { titulo: 'Assuntos repetidos', descricao: 'Mesmo assunto aparecendo várias vezes: sinal de causa raiz a investigar.' },
 };
@@ -154,33 +154,50 @@ function Sla({ itens, sla }: { itens: ItemFila[]; sla: ResumoSla }) {
   );
 }
 
-function Pessoas({ analise }: { analise: Analise }) {
+function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | null }) {
   const { linhas, fechadosEstimado } = useMemo(() => desempenhoPorPessoa(analise), [analise]);
+  const extra = useMemo(() => tempoESlaPorPessoa(analise, itens ?? []), [analise, itens]);
+  const semTma = linhas.every((l) => !extra.get(l.nome)?.medidos);
+  const tma = (n: string) => extra.get(n)?.tmaDias ?? null;
+  const prazo = (n: string) => (itens ? extra.get(n)?.noPrazo ?? null : null);
+  const venc = (n: string) => extra.get(n)?.vencidos ?? 0;
+  const pendentes = linhas.reduce((n, l) => n + l.emCarteira, 0);
+  const fechadosTotal = linhas.reduce((n, l) => n + l.fechados, 0);
   const maior = Math.max(1, ...linhas.map((l) => Math.max(l.fechados, l.abertosNoPeriodo)));
   const media = linhas.length ? Math.round((linhas.reduce((n, l) => n + l.fechados, 0) / linhas.length) * 10) / 10 : 0;
   return (
     <>
       {analise.restrito && <p className="rel-notice">Você vê só o seu desempenho. Quem libera os demais é um administrador, no cadastro de usuários.</p>}
+      <div className="rel-grid rel-grid-s3">
+        <Indicador valor={String(fechadosTotal)} rotulo="fechados no período" />
+        <Indicador valor={String(pendentes)} rotulo="pendentes agora" />
+        <Indicador valor={String(linhas.reduce((n, l) => n + venc(l.nome), 0))} rotulo="com SLA vencido" />
+      </div>
       {!analise.restrito && <p className="rel-desc">Média de {media} fechados por pessoa no período.</p>}
       <Secao titulo="Fechados no período">
         <Barras maximo={maior} linhas={linhas.map((l) => ({ nome: l.nome, valor: l.fechados, tom: l.fechados >= media ? ('ok' as const) : ('alerta' as const) }))} />
         {fechadosEstimado && <p className="rel-desc">Contagem pelos chamados abertos no período que já foram fechados, pelo último operador.</p>}
       </Secao>
       <Secao titulo="Detalhe por pessoa">
-        <button type="button" className="rel-btn rel-btn-sm rel-btn-outline" onClick={() => baixaCsv(`desempenho-${analise.inicio}-a-${analise.fim}.csv`, paraCsv(['Pessoa', 'Em carteira', 'Abertos no período', 'Fechados', 'Saldo'], linhas.map((l) => [l.nome, l.emCarteira, l.abertosNoPeriodo, l.fechados, l.saldo])))}>Exportar planilha (CSV)</button>
+        <button type="button" className="rel-btn rel-btn-sm rel-btn-outline" onClick={() => baixaCsv(`desempenho-${analise.inicio}-a-${analise.fim}.csv`, paraCsv(['Pessoa', 'Pendentes', 'Abertos no período', 'Fechados no período', 'Saldo', 'TMA (dias)', 'SLA no prazo (%)', 'SLA vencido'], linhas.map((l) => [l.nome, l.emCarteira, l.abertosNoPeriodo, l.fechados, l.saldo, tma(l.nome) ?? '', prazo(l.nome) ?? '', venc(l.nome)])))}>Exportar planilha (CSV)</button>
         {linhas.length ? (
           <table className="w-full text-sm">
-            <thead><tr className="rel-desc text-left"><th className="py-1 font-normal">Pessoa</th><th className="py-1 text-right font-normal">Em carteira</th><th className="py-1 text-right font-normal">Abertos no período</th><th className="py-1 text-right font-normal">Fechados</th><th className="py-1 text-right font-normal">Saldo</th></tr></thead>
+            <thead><tr className="rel-desc text-left"><th className="py-1 font-normal">Pessoa</th><th className="py-1 text-right font-normal">Pendentes</th><th className="py-1 text-right font-normal">Abertos no período</th><th className="py-1 text-right font-normal">Fechados no período</th><th className="py-1 text-right font-normal">Saldo</th><th className="py-1 text-right font-normal" title="Tempo médio entre a abertura e o fechamento dos chamados abertos no período e já fechados">TMA</th><th className="py-1 text-right font-normal">SLA no prazo</th><th className="py-1 text-right font-normal">SLA vencido</th></tr></thead>
             <tbody>
               {linhas.map((l) => (
                 <tr key={l.nome} className="border-t border-[var(--rel-line)]">
                   <td className="py-1">{l.nome}</td><td className="py-1 text-right rel-mono">{l.emCarteira}</td><td className="py-1 text-right rel-mono">{l.abertosNoPeriodo}</td><td className="py-1 text-right rel-mono">{l.fechados}</td>
                   <td className={`py-1 text-right rel-mono ${l.saldo < 0 ? 'variacao-ruim' : ''}`}>{l.saldo > 0 ? '+' : ''}{l.saldo}</td>
+                  <td className="py-1 text-right rel-mono">{tma(l.nome) === null ? '—' : `${tma(l.nome)} d`}</td>
+                  <td className="py-1 text-right rel-mono">{prazo(l.nome) === null ? '—' : `${prazo(l.nome)}%`}</td>
+                  <td className={`py-1 text-right rel-mono ${venc(l.nome) ? 'variacao-ruim' : ''}`}>{venc(l.nome)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : <p className="rel-desc">Nenhum dado seu no período.</p>}
+        {semTma && linhas.length > 0 && <p className="rel-desc">O Relatus não devolveu a data de fechamento na listagem; o TMA fica sem valor.</p>}
+        {!itens && <p className="rel-desc">SLA por pessoa indisponível: a fila do Relatus não foi lida.</p>}
       </Secao>
     </>
   );
@@ -275,7 +292,7 @@ export default function PaginaRelatorio({ visao }: { visao: Visao }) {
   const [fila, setFila] = useState<{ itens: ItemFila[]; lidoEm: string } | null>(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
-  const precisaFila = visao === 'sla' || visao === 'geral' || visao === 'metas';
+  const precisaFila = visao === 'sla' || visao === 'geral' || visao === 'metas' || visao === 'pessoas';
   const liberado = eu.carregado && (eu.relatorios === 'todos' || (eu.relatorios === 'proprio' && visao === 'pessoas'));
 
   const carrega = useCallback(async (alvo: PeriodoRelatorio, atualizar = false) => {
@@ -292,7 +309,7 @@ export default function PaginaRelatorio({ visao }: { visao: Visao }) {
       try {
         setFila(await lerFila(atualizar));
       } catch (e) {
-        setErro((atual) => atual || `SLA indisponível: ${erroDe(e)}`);
+        if (visao !== 'pessoas') setErro((atual) => atual || `SLA indisponível: ${erroDe(e)}`);
       }
     }
     setCarregando(false);
@@ -349,7 +366,7 @@ export default function PaginaRelatorio({ visao }: { visao: Visao }) {
 
       {visao === 'geral' && analise && <Geral analise={analise} sla={sla} />}
       {visao === 'sla' && fila && sla && <Sla itens={fila.itens} sla={sla} />}
-      {visao === 'pessoas' && analise && <Pessoas analise={analise} />}
+      {visao === 'pessoas' && analise && <Pessoas analise={analise} itens={fila ? (analise.restrito ? fila.itens.filter((i) => analise.abertos.some((l) => l.operador === i.operador)) : fila.itens) : null} />}
       {visao === 'assuntos' && analise && <Assuntos analise={analise} />}
       {visao === 'metas' && analise && <MetasVisao analise={analise} sla={sla} />}
     </div>

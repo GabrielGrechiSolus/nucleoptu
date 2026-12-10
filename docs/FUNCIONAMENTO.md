@@ -35,14 +35,16 @@ Conversa geral, conversas diretas e salas de reunião, status, elogios e referê
 
 ### Escritório virtual (`/escritorio`)
 - **Lousa da equipe:** metas da semana, salgadinhos pendentes (com **Marcar pago**) e observações da semana, do mês ou do ano. Cada período mostra só o que foi escrito nele. Os salgadinhos antigos de férias, experiência e meta mensal batida continuam aparecendo até serem pagos.
-- **Lugares:** mesas com volume, cadeiras e monitores, em 2D ou 3D (inclinação pelo mouse e zoom). Em **Configurar escritório** dá para pôr ou tirar cadeiras de cada lado, adicionar e remover mesas, **eliminar** quem saiu da equipe (some dos lugares, da copa e dos convites; dá para restaurar) e programar reuniões.
+- **Quadros:** Copa (quem está lá e há quanto tempo: 15 min por pessoa, com 5 min de margem; acima de 20 min fica registrado em `office_copa_registros`), Chamados agora (o chamado consultado no Relatus e os chamados em atendimento na fila, com "Em standby" para quem está na copa) e Reuniões em andamento.
+- **Copa automática:** ir para a copa abre o registro de tempo e deixa o chamado em standby no escritório; abrir um chamado no Web Relatus traz a pessoa de volta e fecha o registro. O status do chamado no próprio Relatus não é alterado.
+- **Lugares:** planta em perspectiva, feita só com CSS e as cores do site, com mesas, cadeiras e monitores. Em **Configurar escritório** dá para pôr ou tirar cadeiras de cada lado, adicionar e remover mesas, **eliminar** quem saiu da equipe (some dos lugares, da copa e dos convites; dá para restaurar) e programar reuniões.
 - **Chamado em tempo real:** ao consultar um chamado na aba Web Relatus, ele aparece num balão sobre o lugar da pessoa, com link para o Relatus.
 - **Salas de reunião:** abrem sozinhas nos dias da semana ou datas avulsas e no horário configurados. Também dá para chamar todos para uma reunião na hora.
-- **Copa:** cozinha animada; quem vai para a copa entra andando pela porta e o lugar na mesa fica marcado como "na copa". Convites para café ficam ao lado.
+- **Copa:** botão Ir para a copa / Voltar à mesa e convites para café.
 - Configuração em `office_layout/planta` (`mesas`, `removidos`, `reunioes`) e registros da lousa em `office_celebrations` (`tipo` `meta-semana`, `salgadinho` ou `observacao`). Confira se as regras do Firestore aceitam esses campos.
 
 ### Tela inicial (`/home`)
-Mostra no topo os avisos do Mural de importância alta ainda não lidos, as reuniões programadas em andamento e os convites para café sem resposta.
+Mostra no topo os avisos do Mural de importância alta ainda não lidos, as reuniões programadas em andamento e os convites para café sem resposta. Logo abaixo, o chamado que você está consultando no Relatus e os seus chamados pendentes na fila do Relatus, ordenáveis por tempo de SLA, prioridade ou dias aberto (para quem tem acesso ao Relatus).
 
 ### Cronograma (`/cronograma`)
 Visão anual da própria agenda do Web Relatus, somente leitura, para os e-mails liberados. Ver [RELATUS.md](RELATUS.md#cronograma).
@@ -50,11 +52,9 @@ Visão anual da própria agenda do Web Relatus, somente leitura, para os e-mails
 ### Chamados (`/chamados`)
 Histórico de cada chamado: situação, revision ou previsão, regra de negócio, PRs, evidências, plano de testes e documentos.
 
-Os contextos entram de duas formas:
-1. **Pelo Git, manualmente** (ver Consultas manuais).
-2. **Importar chamados:** lê pastas de chamados com arquivos `.md` (modelo em [MODELO_REGRA.md](MODELO_REGRA.md)), pelo seletor de pasta do navegador ou pelo caminho `CONTEXTOS_DIR` em servidor local. Há prévia antes de gravar, e a opção de substituir remove o que não estiver na importação.
+Os chamados entram pelo Git, nas Consultas manuais e na atualização automática (modelo do `REGRA.md` em [MODELO_REGRA.md](MODELO_REGRA.md)).
 
-**Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). O filtro **Situação** usa os mesmos nomes da coluna: Em correção, Corrigido, Encerrado, Sem PR, Concluído no BM e Sem situação. Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
+**Abas:** Todos, **Em correção** e **Corrigidos** (somente com PR) e **Regras e orientações**, que reúne **tudo o que ainda não tem PR**: contextos sem PR e os cartões do quadro do BM sem contexto, **na mesma lista e com a mesma busca e os mesmos filtros** (também aparecem em Todos). O filtro **Situação** usa os mesmos nomes da coluna: Em correção, Corrigido, Encerrado, Sem PR, Concluído no BM e Sem situação. Os cartões mostram etiquetas de atenção (report, bloqueio, prazo, prioridade, tempo parado e falta de responsável); cartão sem número de chamado só aparece quando buscado. No detalhe há a aba Web Relatus para usuários liberados; quando o chamado é complementar, ela avisa e traz os PRs, a revision, a evidência, o plano de testes e os documentos do chamado anterior, marcados como do chamado anterior. **Quando o chamado ganha um PR** (contexto gerado ou atualizado), sai dessa aba e vai para Em correção ou Corrigidos. O endereço antigo `/chamados-bm` redireciona para ela.
 
 **Relatórios:** grupo próprio no menu lateral, com visão geral, SLA, desempenho por pessoa e assuntos repetidos. Ver [RELATUS.md](RELATUS.md#relatórios).
 
@@ -68,7 +68,7 @@ No detalhe há as abas **Resumo**, **Regra de negócio**, **Businessmap**, **Web
 Pedidos para aplicar uma correção no cliente antes da revision. Status: Aberto, Aplicando, Aplicado, Concluído e Cancelado, com histórico. Ver [FILA_APLICACAO.md](FILA_APLICACAO.md).
 
 ### Processos do BM (`/processos`)
-Ajuda a preencher texto de conclusão e links, marcar critérios de saída, comentar e mover cartões, em lista ou kanban. **Toda gravação no BM pede confirmação**, com simulação do que será enviado, e usa a chave pessoal de quem está logado.
+Ajuda a preencher texto de conclusão e links, marcar critérios de saída, comentar e mover cartões, em lista ou kanban. O kanban mostra **todas as colunas do quadro**, agrupadas por fase, e cada cartão traz tipo, prioridade, prazo, dias na coluna, responsável e a lista de todas as colunas para onde pode ir (também dá para arrastar). **Toda gravação no BM pede confirmação**, com simulação do que será enviado, e usa a chave pessoal de quem está logado.
 
 ### Conexões de clientes (`/client-connections`)
 AnyDesk, TeamViewer, Terminal Service, VPN e contatos do Teams. Senhas são criptografadas e cada consulta é auditada. Ver [CONEXOES_CLIENTES.md](CONEXOES_CLIENTES.md).

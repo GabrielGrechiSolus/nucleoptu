@@ -41,3 +41,18 @@ describe('planta do escritório', () => {
     expect(descreveReuniao(daily)).toBe('Seg, Qua · 12/12/2026 · 09:00 às 09:30');
   });
 });
+
+import { LIMITE_COPA_MIN, MARGEM_COPA_MIN, minutosDesde, situacaoCopa } from './copa';
+
+jest.mock('../../firebase', () => ({ db: {} }));
+
+describe('tempo de copa', () => {
+  it('15 minutos no tempo, até 20 na margem e depois passou', () => {
+    expect([LIMITE_COPA_MIN, MARGEM_COPA_MIN]).toEqual([15, 5]);
+    expect(situacaoCopa(15)).toBe('no-tempo');
+    expect(situacaoCopa(16)).toBe('na-margem');
+    expect(situacaoCopa(20)).toBe('na-margem');
+    expect(situacaoCopa(21)).toBe('passou');
+    expect(minutosDesde(0, 21 * 60_000 + 59_000)).toBe(21);
+  });
+});

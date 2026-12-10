@@ -1,5 +1,5 @@
 import { planejaVinculosDosBugs } from './vinculoBugs';
-import { bugsDoAtendimento } from './relatusDados';
+import { bugsDoAtendimento, chamadoAnteriorDe } from './relatusDados';
 import type { Chamado } from './parse';
 
 const contexto = (id: string, prs = [{ numero: '10', repo: 'banco' }]) => ({ id, numero: `${id.slice(0, 3)}.${id.slice(3)}`, assunto: 'Correção', prs, autores: ['Ana'], autoresLogin: ['ana'] }) as unknown as Chamado;
@@ -28,5 +28,17 @@ describe('Bug Fix e Bug Origem do Relatus', () => {
     expect(planejaVinculosDosBugs('569439', { bugfix: { chamado: '111111', texto: '' } }, [])).toEqual([]);
     expect(planejaVinculosDosBugs('569439', { bugfix: { chamado: '568942', texto: '' } }, [contexto('568942', [])])).toEqual([]);
     expect(planejaVinculosDosBugs('569439', { bugfix: { chamado: '569439', texto: '' } }, [contexto('569439')])).toEqual([]);
+  });
+});
+
+describe('chamado complementar', () => {
+  it('acha o chamado anterior pelo atendimento ou pelos anexos herdados', () => {
+    expect(chamadoAnteriorDe({ chamadoPaiNumero: '568.100' }, [], '569000')).toBe('568100');
+    expect(chamadoAnteriorDe({}, [{ id: '1', nome: 'a', chamadoPai: '569000' }, { id: '2', nome: 'b', chamadoPai: '567001' }], '569.000')).toBe('567001');
+    expect(chamadoAnteriorDe({}, [{ id: '1', nome: 'a' }], '569000')).toBe('');
+  });
+
+  it('o número do Bug Fix fica só com dígitos', () => {
+    expect(bugsDoAtendimento({ bugfixChamadoId: '568.942' }).bugfix?.chamado).toBe('568942');
   });
 });

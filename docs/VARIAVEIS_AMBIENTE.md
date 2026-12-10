@@ -97,7 +97,6 @@ O endereço é fixo no código. Cada pessoa consulta com o próprio usuário do 
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `CONTEXTOS_DIR` | `C:/RepositorioGit/claude/contextos_prs` | única pasta que a rota de importação pode ler. Serve no servidor local; na Vercel não há essa pasta |
 
 ## Definidas pela plataforma
 
