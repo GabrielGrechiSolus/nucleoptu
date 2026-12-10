@@ -27,6 +27,7 @@ function simula(relatorios: 'ok' | 'proibido' = 'ok') {
     }
     if (u.pathname.includes('/v1/relatorios-sustentacao/')) {
       if (relatorios === 'proibido') return Response.json({ mensagem: 'Sem permissão.' }, { status: 403 });
+      if (u.pathname.endsWith('/contexto')) return Response.json({ perfilId: 55, perfilSelecionavel: false });
       if (u.pathname.endsWith('/padrinhos')) return Response.json([{ analista: 'Pessoa 3', qtdFechados: 4 }]);
       if (u.pathname.endsWith('/chamados-fechados')) return Response.json([{ data: u.searchParams.get('dataInicio'), fechado: u.searchParams.get('dataInicio') === '2026-12-01' ? 5 : 2 }]);
     }
@@ -65,6 +66,8 @@ describe('análise de chamados do Relatus', () => {
     const anterior = chamadas.find((c) => c.url.searchParams.get('perPage') === '1')!;
     expect(['dataAberturaInicio', 'dataAberturaFim'].map((p) => anterior.url.searchParams.get(p))).toEqual(['2026-11-01', '2026-11-30']);
     expect(anterior.url.searchParams.getAll('operador')).toEqual(['Pessoa 1', '.PTU']);
+    const padrinhos = chamadas.find((c) => c.url.pathname.endsWith('/padrinhos'))!;
+    expect(padrinhos.url.searchParams.get('perfilId')).toBe('55');
   });
 
   it('sem acesso aos relatorios, recusa antes de consultar o Relatus', async () => {

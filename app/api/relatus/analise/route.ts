@@ -37,7 +37,9 @@ export async function GET(req: Request) {
           if (erro.status !== 403) avisos.push(`${aviso} ${erro.message}`);
           return null;
         });
-      const relatorio = (nome: string, de: string, ate: string) => buscaJson<unknown>(token, `/v1/relatorios-sustentacao/${nome}?${new URLSearchParams({ perfilId: perfil.id, dataInicio: de, dataFim: ate })}`);
+      const contexto = await buscaJson<{ perfilId?: number | string | null }>(token, `/v1/relatorios-sustentacao/contexto?${new URLSearchParams({ perfilId: perfil.id })}`).catch(() => null);
+      const perfilRelatorios = contexto?.perfilId ? String(contexto.perfilId) : perfil.id;
+      const relatorio = (nome: string, de: string, ate: string) => buscaJson<unknown>(token, `/v1/relatorios-sustentacao/${nome}?${new URLSearchParams({ perfilId: perfilRelatorios, dataInicio: de, dataFim: ate })}`);
       const operadores = await leOperadores(token, perfil.id);
       const [abertos, doPeriodo, padrinhos, fechados, fechadosAntes, abertosAntes] = await Promise.all([
         leAtendimentos(token, { situacao: 'P', perfilId: perfil.id }, operadores, POR_PAGINA),
