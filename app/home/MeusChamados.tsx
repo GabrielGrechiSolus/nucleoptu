@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { Headset, Search } from 'lucide-react';
@@ -11,6 +11,12 @@ import { ROTULO_FAIXA, type ItemFila } from '../chamados/verificacao/classifica'
 import { mesmaPessoa } from '../relatorios/acesso';
 import { filaSalva, lerFila } from '../relatorios/dados';
 import { ordenaMinhaFila, type OrdemFila } from './minhaFila';
+import { planosDeAcao, prNoComentario, textoSemPrefixo, ultimoComentario } from './planoAcao';
+import { lerRegistrosBm } from '../chamados/bmSync';
+import { lerQuadroBm } from '../chamados/bmQuadroSync';
+import { lerChamados } from '../chamados/chamadosDados';
+import { ehReport, type CartaoQuadro } from '../chamados/bmQuadro';
+import type { RegistroBm } from '../chamados/bmRegistro';
 
 type Trabalho = { tipo?: string; titulo?: string; url?: string };
 
@@ -23,6 +29,9 @@ export default function MeusChamados() {
   const [fila, setFila] = useState<ItemFila[] | null>(() => filaSalva()?.itens ?? null);
   const [erro, setErro] = useState('');
   const [ordem, setOrdem] = useState<OrdemFila>('tempo');
+  const [registros, setRegistros] = useState<Record<string, RegistroBm>>({});
+  const [quadro, setQuadro] = useState<Map<string, CartaoQuadro>>(new Map());
+  const [comPr, setComPr] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!user) return;
@@ -32,6 +41,9 @@ export default function MeusChamados() {
   useEffect(() => {
     if (!comRelatus) return;
     lerFila().then((r) => setFila(r.itens)).catch((e: Error) => setErro(e.message || 'Não foi possível ler a sua fila no Relatus.'));
+    lerRegistrosBm().then(setRegistros).catch(() => undefined);
+    lerQuadroBm().then(({ cartoes }) => setQuadro(new Map(cartoes.filter((c) => c.numero && !ehReport(c)).map((c) => [c.numero.replace(/\D/g, ''), c])))).catch(() => undefined);
+    lerChamados().then((lista) => setComPr(new Set(lista.filter((c) => c.temPr).map((c) => c.id)))).catch(() => undefined);
   }, [comRelatus]);
 
   const meus = useMemo(() => ordenaMinhaFila((fila ?? []).filter((i) => mesmaPessoa(i.operador, user?.displayName || '', user?.email || '')), ordem), [fila, user, ordem]);
@@ -59,8 +71,16 @@ export default function MeusChamados() {
             <table className="w-full text-left text-sm">
               <thead><tr className="rel-desc"><th className="px-2 py-1 font-normal">Chamado</th><th className="px-2 py-1 font-normal">Cliente</th><th className="px-2 py-1 font-normal">Status</th><th className="px-2 py-1 font-normal">Prioridade</th><th className="px-2 py-1 font-normal">SLA</th><th className="px-2 py-1 text-right font-normal">Dias aberto</th></tr></thead>
               <tbody>
-                {meus.map((i) => (
-                  <tr key={i.numero} className="border-t border-[var(--rel-line)]">
+                {meus.map((i) => {
+                  const reg = registros[i.numero]?.cartao;
+                  const cartao = quadro.get(i.numero);
+                  const comentarios = reg?.comentarios ?? [];
+                  const ultimo = ultimoComentario(comentarios);
+                  const temPr = comPr.has(i.numero) || prNoComentario(comentarios);
+                  const coluna = reg?.coluna || cartao?.coluna || '';
+                  const planos = planosDeAcao({ item: i, temPr, bm: reg ? { coluna: reg.coluna, secao: reg.secao, bloqueado: reg.bloqueado, motivoBloqueio: reg.motivoBloqueio, comentarios, vinculados: reg.vinculados } : cartao ? { coluna: cartao.coluna, secao: String(cartao.secao), bloqueado: cartao.bloqueado } : null });
+                  return (<React.Fragment key={i.numero}>
+                  <tr className="border-t border-[var(--rel-line)]">
                     <td className="px-2 py-1"><Link href={`/chamados?chamado=${i.numero}`} className="rel-link rel-mono">{i.numero}</Link><div className="max-w-[320px] truncate text-xs text-[var(--rel-muted)]">{i.titulo}</div></td>
                     <td className="px-2 py-1">{i.cliente}</td>
                     <td className="px-2 py-1">{i.status || '—'}</td>
@@ -68,7 +88,18 @@ export default function MeusChamados() {
                     <td className="px-2 py-1"><span className={`rel-tag ${COR_FAIXA[i.faixa] ?? ''}`}>{ROTULO_FAIXA[i.faixa]}</span></td>
                     <td className="px-2 py-1 text-right rel-mono">{i.dias ?? '—'}</td>
                   </tr>
-                ))}
+                  <tr>
+                    <td colSpan={6} className="px-2 pb-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {coluna ? <span className={`rel-tag ${reg?.bloqueado || cartao?.bloqueado ? 'rel-tag-error' : 'rel-tag-info'}`} title={reg?.motivoBloqueio || undefined}>BM: {coluna}{reg?.bloqueado || cartao?.bloqueado ? ' · bloqueado' : ''}</span> : <span className="rel-tag">Sem cartão no BM</span>}
+                        <span className={`rel-tag ${temPr ? 'rel-tag-ok' : ''}`}>{temPr ? 'Com PR' : 'Sem PR'}</span>
+                        {planos.map((p) => <span key={p.codigo} title={p.motivo} className="rel-tag rel-tag-alert">{p.rotulo}</span>)}
+                      </div>
+                      {ultimo && <p className="mt-1 line-clamp-2 text-[var(--rel-muted)]"><strong>{ultimo.autor}</strong> · {ultimo.em.slice(0, 10).split('-').reverse().join('/')}: {textoSemPrefixo(ultimo)}</p>}
+                    </td>
+                  </tr>
+                  </React.Fragment>);
+                })}
               </tbody>
             </table>
           </div>

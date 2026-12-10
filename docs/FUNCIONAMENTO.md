@@ -44,7 +44,7 @@ Conversa geral, conversas diretas e salas de reunião, status, elogios e referê
 - Configuração em `office_layout/planta` (`mesas`, `removidos`, `reunioes`) e registros da lousa em `office_celebrations` (`tipo` `meta-semana`, `salgadinho` ou `observacao`). Confira se as regras do Firestore aceitam esses campos.
 
 ### Tela inicial (`/home`)
-Mostra no topo os avisos do Mural de importância alta ainda não lidos, as reuniões programadas em andamento e os convites para café sem resposta. Logo abaixo, o chamado que você está consultando no Relatus e os seus chamados pendentes na fila do Relatus, ordenáveis por tempo de SLA, prioridade ou dias aberto (para quem tem acesso ao Relatus).
+Mostra no topo os avisos do Mural de importância alta ainda não lidos, as reuniões programadas em andamento e os convites para café sem resposta. Logo abaixo, o chamado que você está consultando no Relatus e os seus chamados pendentes na fila do Relatus, ordenáveis por tempo de SLA, prioridade ou dias aberto (para quem tem acesso ao Relatus). Cada chamado mostra a coluna no BM (e se está bloqueado), se tem PR, o último comentário do cartão e um ou mais planos de ação sugeridos: encerrar (cliente confirmou), responder o cliente, cobrar retorno, ajustar o review, completar evidência e plano de testes, fazer o merge, testar, abrir o PR, aplicar na base do cliente, tratar junto com o chamado relacionado, iniciar a análise ou priorizar por SLA vencido. As regras ficam em `app/home/planoAcao.ts`, montadas a partir de um estudo dos cartões do Núcleo PTU no BM.
 
 ### Cronograma (`/cronograma`)
 Visão anual da própria agenda do Web Relatus, somente leitura, para os e-mails liberados. Ver [RELATUS.md](RELATUS.md#cronograma).
