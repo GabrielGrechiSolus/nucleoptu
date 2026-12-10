@@ -83,6 +83,7 @@ Next.js 16 (App Router), React 19.2, TypeScript, Tailwind CSS, `lucide-react`, `
 | `/api/relatus/chamado` | GET | lista do Relatus | atendimento, mensagens, anexos e documentos |
 | `/api/relatus/chamado/anexos` | GET | lista do Relatus | anexos de uma mensagem |
 | `/api/relatus/chamado/arquivo` | GET | lista do Relatus | baixar anexo |
+| `/api/relatus/acao` | GET, POST | lista do Relatus; POST só com a sessão pessoal do Relatus | contatos e classificações; fechar o chamado ou gravar mensagem/laudo |
 
 ## Integrações
 

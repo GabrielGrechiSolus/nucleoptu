@@ -52,9 +52,10 @@ export async function autoriza(req: Request): Promise<NextResponse | { numero: s
   return exigeConfiguracao(pedido.acesso) ?? { numero, params: pedido.params, acesso: pedido.acesso };
 }
 
-export async function busca(token: string, caminho: string, limite = 20_000): Promise<Response> {
+export async function busca(token: string, caminho: string, limite = 20_000, corpo?: unknown): Promise<Response> {
   const resposta = await fetch(`${BASE}${caminho}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json, */*' },
+    ...(corpo === undefined ? {} : { method: 'POST', body: JSON.stringify(corpo) }),
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json, */*', ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(limite),

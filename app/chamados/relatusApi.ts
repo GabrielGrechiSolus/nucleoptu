@@ -11,16 +11,16 @@ async function renova(sessao: SessaoRelatus): Promise<SessaoRelatus | null> {
   return resposta.ok && dados.token && dados.renovacao ? { token: dados.token, renovacao: dados.renovacao, nome: dados.nome || sessao.nome } : null;
 }
 
-async function pede(rota: string, parametros: Record<string, string>, renovado = false): Promise<Response> {
+async function pede(rota: string, parametros: Record<string, string>, renovado = false, corpo?: unknown): Promise<Response> {
   const token = await tokenDoLogin();
   const sessao = lerSessaoRelatus();
-  const resposta = await fetch(`/api/relatus/${rota}?${new URLSearchParams(parametros)}`, { headers: { Authorization: `Bearer ${token}`, ...(sessao ? { 'x-relatus-token': sessao.token } : {}) } });
+  const resposta = await fetch(`/api/relatus/${rota}?${new URLSearchParams(parametros)}`, { ...(corpo === undefined ? {} : { method: 'POST', body: JSON.stringify(corpo) }), headers: { Authorization: `Bearer ${token}`, ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }), ...(sessao ? { 'x-relatus-token': sessao.token } : {}) } });
   if (resposta.status !== 401 || !sessao || renovado) return resposta;
-  const corpo = (await resposta.clone().json().catch(() => ({}))) as { entrarRelatus?: boolean };
-  if (!corpo.entrarRelatus) return resposta;
+  const erro = (await resposta.clone().json().catch(() => ({}))) as { entrarRelatus?: boolean };
+  if (!erro.entrarRelatus) return resposta;
   const nova = await renova(sessao);
   gravaSessaoRelatus(nova);
-  return nova ? pede(rota, parametros, true) : resposta;
+  return nova ? pede(rota, parametros, true, corpo) : resposta;
 }
 
 async function falha(resposta: Response, padrao: string): Promise<Error> {
@@ -32,6 +32,11 @@ export async function consultaRelatus<T>(rota: string, parametros: Record<string
   const resposta = await pede(rota, parametros);
   if (!resposta.ok) throw await falha(resposta, 'Não foi possível consultar o Relatus.');
   return (await resposta.json()) as T;
+}
+
+export async function enviaRelatus(rota: string, parametros: Record<string, string>, corpo: Record<string, unknown>): Promise<void> {
+  const resposta = await pede(rota, parametros, false, corpo);
+  if (!resposta.ok) throw await falha(resposta, 'O Relatus não aceitou a ação.');
 }
 
 export async function baixaAnexoRelatus(parametros: Record<string, string>, nome: string): Promise<void> {

@@ -6,6 +6,15 @@ A aba **Web Relatus**, no detalhe do chamado e do cartão sem PR (em Chamados), 
 
 Dados do atendimento, descritivo, anexos do chamado, mensagens (com os anexos de cada uma, carregados ao clicar em **Ver anexos**) e documentos Google já criados. PRs e etapa do BusinessMap continuam vindo das outras telas. A consulta só lê dados.
 
+Ações a partir da tela inicial (Pendentes para mim), pela rota `/api/relatus/acao`, que repete o que o Relatus web faz:
+
+- Chamar cliente no Teams: lê `GET /v1/atendimentos/{guid}/contatos-cliente` e abre o chat do Teams com o e-mail do contato; nada é enviado sozinho.
+- Abrir BM: link do cartão.
+- Complementar: `POST /v1/atendimentos/{guid}/mensagens` com `tipo` E (mensagem ao cliente, exige classificação de `/v1/atendimentos/classificacoes-mensagem`, contato e opção de continuar o atendimento) ou L (laudo interno). O e-mail do contato é resolvido no servidor.
+- Fechar chamado: `POST /v1/atendimentos/{guid}/fechar` com `observacao`. O Relatus reatribui o chamado a quem fecha e registra a mensagem de conclusão.
+
+Complementar e fechar só usam a sessão pessoal do Relatus (Perfil > Relatus), nunca a conta do servidor, para a ação ficar no nome do analista.
+
 O HTML do descritivo e das mensagens é exibido como texto simples. Os anexos passam pelo servidor (`/api/relatus/chamado/arquivo`) e são sempre entregues como download, com limite de 55 segundos por arquivo.
 
 ## Verificação da fila

@@ -17,6 +17,7 @@ import { lerQuadroBm } from '../chamados/bmQuadroSync';
 import { lerChamados } from '../chamados/chamadosDados';
 import { ehReport, type CartaoQuadro } from '../chamados/bmQuadro';
 import type { RegistroBm } from '../chamados/bmRegistro';
+import AcoesChamado from './AcoesChamado';
 
 type Trabalho = { tipo?: string; titulo?: string; url?: string };
 
@@ -96,6 +97,7 @@ export default function MeusChamados() {
                         {planos.map((p) => <span key={p.codigo} title={p.motivo} className="rel-tag rel-tag-alert">{p.rotulo}</span>)}
                       </div>
                       {ultimo && <p className="mt-1 line-clamp-2 text-[var(--rel-muted)]"><strong>{ultimo.autor}</strong> · {ultimo.em.slice(0, 10).split('-').reverse().join('/')}: {textoSemPrefixo(ultimo)}</p>}
+                      <AcoesChamado numero={i.numero} urlBm={reg?.url || cartao?.url || undefined} onFechado={() => setFila((f) => (f ?? []).filter((x) => x.numero !== i.numero))} />
                     </td>
                   </tr>
                   </React.Fragment>);
