@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { podeVerRelatus } from '../../../chamados/relatusAcesso';
-import { fechadosPorAnalistaDe, mesesValidos, periodoDe, totalFechadoDe, type Analise } from '../../../relatorios/analise';
+import { fechadosPorAnalistaDe, mesesValidos, padrinhosDe, periodoDe, totalFechadoDe, type Analise } from '../../../relatorios/analise';
 import { mesmaPessoa } from '../../../relatorios/acesso';
 import { periodoLivre } from '../../../relatorios/indicadores';
 import { nivelDoUsuario } from '../../_nivelRelatorios';
@@ -63,6 +63,7 @@ export async function GET(req: Request) {
         abertos: filtra(abertos.linhas.map(linhaDe), (l) => l.operador),
         doPeriodo: filtra(doPeriodo.linhas.map(linhaDe), (l) => l.operador),
         fechadosPorAnalista: padrinhos === null ? null : filtra(fechadosPorAnalistaDe(padrinhos), (c) => c.nome),
+        padrinhos: padrinhos === null ? null : filtra(padrinhosDe(padrinhos), (p) => p.nome),
         fechadosNoPeriodo: totalFechadoDe(fechados),
         anterior: { abertos: typeof abertosAntes?.totalRecords === 'number' ? abertosAntes.totalRecords : null, fechados: totalFechadoDe(fechadosAntes) },
       };

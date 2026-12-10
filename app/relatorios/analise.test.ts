@@ -1,4 +1,4 @@
-import { fechadosPorAnalistaDe, mesesValidos, periodoDe, resume, totalFechadoDe, type Analise } from './analise';
+import { fechadosPorAnalistaDe, mesesValidos, padrinhosDe, periodoDe, resume, totalFechadoDe, type Analise } from './analise';
 
 const linha = (numero: number, operador: string, cliente = 'Cliente A', modalidade = 'SUPORTE TECNICO') => ({ numero, titulo: `Chamado ${numero}`, cliente, operador, modalidade, status: '', destaque: '', dataAbertura: '2026-12-01' });
 
@@ -51,5 +51,13 @@ describe('análise de chamados por período', () => {
     expect(totalFechadoDe([{ data: '2026-12-01', fechado: 4 }, { data: '2026-12-02', fechado: '6' }])).toBe(10);
     expect(totalFechadoDe(null)).toBeNull();
     expect(fechadosPorAnalistaDe({})).toEqual([]);
+  });
+});
+
+describe('acompanhamento padrinhos do Relatus', () => {
+  it('traz os mesmos campos de Estatísticas de atendimentos', () => {
+    expect(padrinhosDe([{ analista: 'Pessoa 1', diasSolus: 8, qtdFechados: 15, coeficiente: '1,875', totalEstouro: 0, tma: '01:34', totalEncaminhados: 2, totalDevolucao: 1, percPendenteCliente: '10%' }, { analista: '' }])).toEqual([
+      { nome: 'Pessoa 1', diasSolus: 8, fechados: 15, coeficiente: '1,875', estourados: 0, tma: '01:34', encaminhados: 2, devolvidos: 1, pendenteCliente: '10%' },
+    ]);
   });
 });

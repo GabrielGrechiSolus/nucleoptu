@@ -158,7 +158,8 @@ function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | nul
   const { linhas, fechadosEstimado } = useMemo(() => desempenhoPorPessoa(analise), [analise]);
   const extra = useMemo(() => tempoESlaPorPessoa(analise, itens ?? []), [analise, itens]);
   const semTma = linhas.every((l) => !extra.get(l.nome)?.medidos);
-  const tma = (n: string) => extra.get(n)?.tmaDias ?? null;
+  const padrinho = (n: string) => analise.padrinhos?.find((p) => p.nome === n);
+  const tma = (n: string) => padrinho(n)?.tma || (extra.get(n)?.tmaDias != null ? `${extra.get(n)?.tmaDias} d` : null);
   const prazo = (n: string) => (itens ? extra.get(n)?.noPrazo ?? null : null);
   const venc = (n: string) => extra.get(n)?.vencidos ?? 0;
   const pendentes = linhas.reduce((n, l) => n + l.emCarteira, 0);
@@ -173,7 +174,22 @@ function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | nul
         <Indicador valor={String(pendentes)} rotulo="pendentes agora" />
         <Indicador valor={String(linhas.reduce((n, l) => n + venc(l.nome), 0))} rotulo="com SLA vencido" />
       </div>
+      {fechadosEstimado && <p className="rel-notice rel-notice-alert">O Relatus não liberou o relatório Acompanhamento padrinhos (o mesmo de Estatísticas de atendimentos) para esta conta. Os fechados abaixo são uma estimativa pelos chamados abertos no período e não batem com o Relatus.</p>}
       {!analise.restrito && <p className="rel-desc">Média de {media} fechados por pessoa no período.</p>}
+      {analise.padrinhos && analise.padrinhos.length > 0 && (
+        <Secao titulo="Estatísticas de atendimentos (Relatus)">
+          <table className="w-full text-sm">
+            <thead><tr className="rel-desc text-left"><th className="py-1 font-normal">Pessoa</th><th className="py-1 text-right font-normal">Dias na Solus</th><th className="py-1 text-right font-normal">Coeficiente</th><th className="py-1 text-right font-normal">Finalizadas</th><th className="py-1 text-right font-normal">TMA</th><th className="py-1 text-right font-normal">Estourados</th><th className="py-1 text-right font-normal">Encaminhados</th><th className="py-1 text-right font-normal">Devolvidos</th><th className="py-1 text-right font-normal">% pendente cliente</th></tr></thead>
+            <tbody>
+              {analise.padrinhos.map((p) => (
+                <tr key={p.nome} className="border-t border-[var(--rel-line)]">
+                  <td className="py-1">{p.nome}</td><td className="py-1 text-right rel-mono">{p.diasSolus}</td><td className="py-1 text-right rel-mono">{p.coeficiente || '—'}</td><td className="py-1 text-right rel-mono">{p.fechados}</td><td className="py-1 text-right rel-mono">{p.tma || '—'}</td><td className="py-1 text-right rel-mono">{p.estourados}</td><td className="py-1 text-right rel-mono">{p.encaminhados}</td><td className="py-1 text-right rel-mono">{p.devolvidos}</td><td className="py-1 text-right rel-mono">{p.pendenteCliente || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Secao>
+      )}
       <Secao titulo="Fechados no período">
         <Barras maximo={maior} linhas={linhas.map((l) => ({ nome: l.nome, valor: l.fechados, tom: l.fechados >= media ? ('ok' as const) : ('alerta' as const) }))} />
         {fechadosEstimado && <p className="rel-desc">Contagem pelos chamados abertos no período que já foram fechados, pelo último operador.</p>}
@@ -188,7 +204,7 @@ function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | nul
                 <tr key={l.nome} className="border-t border-[var(--rel-line)]">
                   <td className="py-1">{l.nome}</td><td className="py-1 text-right rel-mono">{l.emCarteira}</td><td className="py-1 text-right rel-mono">{l.abertosNoPeriodo}</td><td className="py-1 text-right rel-mono">{l.fechados}</td>
                   <td className={`py-1 text-right rel-mono ${l.saldo < 0 ? 'variacao-ruim' : ''}`}>{l.saldo > 0 ? '+' : ''}{l.saldo}</td>
-                  <td className="py-1 text-right rel-mono">{tma(l.nome) === null ? '—' : `${tma(l.nome)} d`}</td>
+                  <td className="py-1 text-right rel-mono">{tma(l.nome) ?? '—'}</td>
                   <td className="py-1 text-right rel-mono">{prazo(l.nome) === null ? '—' : `${prazo(l.nome)}%`}</td>
                   <td className={`py-1 text-right rel-mono ${venc(l.nome) ? 'variacao-ruim' : ''}`}>{venc(l.nome)}</td>
                 </tr>
@@ -196,7 +212,7 @@ function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | nul
             </tbody>
           </table>
         ) : <p className="rel-desc">Nenhum dado seu no período.</p>}
-        {semTma && linhas.length > 0 && <p className="rel-desc">O Relatus não devolveu a data de fechamento na listagem; o TMA fica sem valor.</p>}
+        {!analise.padrinhos && semTma && linhas.length > 0 && <p className="rel-desc">O Relatus não devolveu a data de fechamento na listagem; o TMA fica sem valor.</p>}
         {!itens && <p className="rel-desc">SLA por pessoa indisponível: a fila do Relatus não foi lida.</p>}
       </Secao>
     </>

@@ -26,6 +26,7 @@ export interface Analise {
   abertos: LinhaRelatusFila[];
   doPeriodo: LinhaRelatusFila[];
   fechadosPorAnalista: Contagem[] | null;
+  padrinhos?: Padrinho[] | null;
   fechadosNoPeriodo: number | null;
   anterior: { abertos: number | null; fechados: number | null };
 }
@@ -49,6 +50,37 @@ export function fechadosPorAnalistaDe(linhas: unknown): Contagem[] {
     .map((l: Record<string, unknown>) => ({ nome: String(l.analista ?? '').trim(), quantidade: numero(l.qtdFechados) }))
     .filter((c) => c.nome && c.quantidade > 0)
     .sort((a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+export interface Padrinho {
+  nome: string;
+  diasSolus: number;
+  fechados: number;
+  coeficiente: string;
+  estourados: number;
+  tma: string;
+  encaminhados: number;
+  devolvidos: number;
+  pendenteCliente: string;
+}
+
+const textoDe = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+
+export function padrinhosDe(linhas: unknown): Padrinho[] {
+  return (Array.isArray(linhas) ? linhas : [])
+    .map((l: Record<string, unknown>) => ({
+      nome: textoDe(l.analista),
+      diasSolus: numero(l.diasSolus),
+      fechados: numero(l.qtdFechados),
+      coeficiente: textoDe(l.coeficiente),
+      estourados: numero(l.totalEstouro),
+      tma: textoDe(l.tma),
+      encaminhados: numero(l.totalEncaminhados),
+      devolvidos: numero(l.totalDevolucao),
+      pendenteCliente: textoDe(l.percPendenteCliente),
+    }))
+    .filter((p) => p.nome)
+    .sort((a, b) => b.fechados - a.fechados || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
 export function totalFechadoDe(linhas: unknown): number | null {
