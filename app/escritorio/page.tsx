@@ -150,7 +150,7 @@ function EscritorioPage() {
       try { await updateDoc(ref, { membros: arrayUnion(user.uid) }); }
       catch (e) {
         if (codigo(e) !== 'not-found') throw e;
-        await setDoc(ref, { anfitriaoUid: user.uid, anfitriaoNome: nome || meuNome, membros: [user.uid], status: 'aberta', criadaEm: serverTimestamp() });
+        await setDoc(ref, { anfitriaoUid: user.uid, anfitriaoNome: meuNome, nome: nome || `Reunião de ${meuNome}`, ...(programada?.link ? { link: programada.link } : {}), ...(programada?.gravacoes ? { gravacoes: programada.gravacoes } : {}), membros: [user.uid], status: 'aberta', criadaEm: serverTimestamp() });
       }
       router.push(`/chat?sala=${encodeURIComponent(salaId)}`);
     } catch (e) { setErro('Não foi possível entrar na reunião (' + codigo(e) + ').'); }
@@ -161,7 +161,7 @@ function EscritorioPage() {
     setReunindo(true);
     setErro('');
     try {
-      const sala = await addDoc(collection(db, 'office_meetings'), { anfitriaoUid: user.uid, anfitriaoNome: meuNome, membros: [user.uid], status: 'aberta', criadaEm: serverTimestamp() });
+      const sala = await addDoc(collection(db, 'office_meetings'), { anfitriaoUid: user.uid, anfitriaoNome: meuNome, nome: `Reunião de ${meuNome}`, membros: [user.uid], status: 'aberta', criadaEm: serverTimestamp() });
       await addDoc(collection(db, 'chat_messages'), { uid: user.uid, autor: meuNome, texto: 'Convocação para reunião da equipe. Entre na sala pelo link abaixo.', tipo: 'reuniao', refs: [{ tipo: 'Sala de reunião', id: sala.id, titulo: 'Entrar na reunião', url: `/chat?sala=${encodeURIComponent(sala.id)}` }], createdAt: serverTimestamp() });
       router.push(`/chat?sala=${encodeURIComponent(sala.id)}`);
     } catch (e) { setErro('Não foi possível convocar o time (' + codigo(e) + ').'); }

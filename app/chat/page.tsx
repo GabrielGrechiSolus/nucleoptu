@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { useAuth } from '../AuthContext';
 import { db } from '../../firebase';
@@ -9,6 +9,7 @@ import { carregarFontesChat, carregarUsuariosNucleo, salvarStatusLocal } from '.
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Award, Link2, LoaderCircle, MessageCircle, Paperclip, Send, Smile, Users, Sparkles, X, Trash2 } from 'lucide-react';
 import { PRESENCA_VALIDA_MS } from '../presenca';
+import CabecalhoSala from './CabecalhoSala';
 import { corresponde } from '../busca/motor';
 
 type Status = 'online' | 'ocupado' | 'ausente' | 'nao-perturbe' | 'ferias' | 'folga' | 'pausa';
@@ -35,6 +36,8 @@ function ChatPage() {
   const parametros = useSearchParams();
   const [salaId, setSalaId] = useState<string | null>(null);
   const [destinoUid, setDestinoUid] = useState('');
+  const [salaEncerrada, setSalaEncerrada] = useState(false);
+  const mudaEncerrada = useCallback((v: boolean) => setSalaEncerrada(v), []);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [perfis, setPerfis] = useState<Pessoa[]>([]);
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
@@ -173,14 +176,16 @@ function ChatPage() {
           </button>; })}{!usuarios.length && <p className="rel-empty">{erroUsuarios || 'Ainda não há usuários cadastrados no NucleoPTU.'}</p>}</div>
         </aside>
         <section className="rel-box flex min-h-[65vh] flex-col border border-[var(--rel-line)] p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rel-line)] px-5 py-3"><div><h2 className="font-semibold">{salaId ? 'Sala de reunião' : pessoaDestino ? `Conversa individual com ${pessoaDestino.name || pessoaDestino.email}` : destinoUid ? 'Conversa individual' : 'Conversa geral'}</h2><p className="rel-desc">{salaId ? 'Conversa dos participantes desta sala' : destinoUid ? 'Conversa direta entre você e esta pessoa' : 'Últimas mensagens da equipe'}</p></div>{destinoUid && <button className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => router.push('/chat')}>Abrir conversa geral</button>}</div>
+          {salaId && user && <CabecalhoSala salaId={salaId} uid={user.uid} nomeUsuario={meuNome} aoMudarEncerrada={mudaEncerrada} />}
+          {!salaId && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rel-line)] px-5 py-3"><div><h2 className="font-semibold">{pessoaDestino ? `Conversa individual com ${pessoaDestino.name || pessoaDestino.email}` : destinoUid ? 'Conversa individual' : 'Conversa geral'}</h2><p className="rel-desc">{destinoUid ? 'Conversa direta entre você e esta pessoa' : 'Últimas mensagens da equipe'}</p></div>{destinoUid && <button className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => router.push('/chat')}>Abrir conversa geral</button>}</div>}
           <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">{erro && <div className="rel-notice rel-notice-error">{erro}</div>}{mensagensVisiveis.map(m => <article key={m.id} className="flex gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--rel-primary-soft)] text-sm font-bold text-[var(--rel-primary)]">{m.autor.slice(0,1).toUpperCase()}</div>
             <div className="min-w-0 flex-1 rounded-xl border border-[var(--rel-line)] bg-[var(--rel-bg)] px-4 py-3"><div className="mb-1 flex flex-wrap items-center gap-2"><strong className="text-sm">{m.autor}</strong>{m.tipo === 'elogio' && <span className="rel-tag rel-tag-ok"><Award size={12}/> elogiou {m.paraNome}</span>}<time className="text-xs text-[var(--rel-muted)]">{m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'agora'}</time></div>
               {m.tipo === 'reuniao' && <span className="rel-tag rel-tag-alert"><Users size={12}/> Convocação para reunião</span>}{m.tipo === 'reuniao' && m.uid === user?.uid && <button className="rel-btn rel-btn-ghost rel-btn-sm ml-auto" aria-label="Excluir convocação" onClick={() => void excluirConvocacao(m)}><Trash2 size={14}/> Excluir convite</button>}{m.texto && <p className="whitespace-pre-wrap break-words text-sm">{m.texto}</p>}{m.refs?.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.refs.map((r,i) => <a key={i} href={r.url} target={r.url.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--rel-line)] bg-[var(--rel-surface)] px-2.5 py-1.5 text-xs text-[var(--rel-primary)] hover:underline"><Link2 size={13}/><b>{r.tipo}</b><span className="truncate">{r.titulo}</span></a>)}</div>}
             </div>
           </article>)}{!mensagensVisiveis.length && <div className="rel-empty py-16"><MessageCircle className="mx-auto mb-2"/><p>Comece a conversa com a equipe.</p></div>}</div>
-          <div className="border-t border-[var(--rel-line)] p-3 sm:p-4">
+          {salaId && salaEncerrada && <p className="rel-notice rel-notice-alert m-3">Reunião encerrada. Reabra para voltar a conversar.</p>}
+          <div className={'border-t border-[var(--rel-line)] p-3 sm:p-4' + (salaId && salaEncerrada ? ' pointer-events-none opacity-50' : '')} aria-disabled={salaId && salaEncerrada ? true : undefined}>
             {modoElogio && <div className="mb-3 flex flex-wrap items-center gap-2"><span className="rel-tag rel-tag-ok"><Award size={13}/> Elogio para</span>{destinoUid ? <strong>{pessoaDestino?.name || pessoaDestino?.email || 'Colega'}</strong> : <select className="rel-input !w-auto" value={paraUid} onChange={e => setParaUid(e.target.value)}><option value="">Escolha uma pessoa</option>{usuarios.filter(p => p.uid !== user?.uid).map(p => <option key={p.uid} value={p.uid}>{p.name || p.email}{p.homeOfficeDays?.includes(new Date().getDay()) ? ' · Home office hoje' : ' · Sem home office hoje'}</option>)}</select>}<button className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => { setModoElogio(false); setParaUid(''); }}>Cancelar</button></div>}
             {refs.length > 0 && <div className="mb-2 flex flex-wrap gap-2">{refs.map((r,i) => <span key={i} className="rel-tag rel-tag-info">{r.tipo}: {r.titulo}<button aria-label="Remover referência" className="ml-1" onClick={() => setRefs(refs.filter((_,n) => n !== i))}>×</button></span>)}</div>}
             {abrirRefs && <div className="mb-3 rounded-lg border border-[var(--rel-line)] bg-[var(--rel-surface)] p-3"><div className="mb-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_auto]"><input autoFocus className="rel-input" placeholder="Buscar por número, título, cliente ou repositório..." value={busca} onChange={e => setBusca(e.target.value)}/><select className="rel-input" value={tipoFonte} onChange={e => setTipoFonte(e.target.value)}><option value="">Todos os tipos</option>{[...new Set(fontes.map(f => f.tipo))].sort().map(tipo => <option key={tipo} value={tipo}>{tipo}</option>)}</select><button className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => { setAbrirRefs(false); setTipoFonte(''); }}>Fechar</button></div><div className="max-h-56 space-y-1 overflow-auto">{fontesFiltradas.map((f,i) => <button key={f.tipo+f.id+i} onClick={() => { setRefs([...refs, f]); setBusca(''); }} className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left hover:bg-[var(--rel-bg)]"><span className={'rel-ref-tag '+(f.tipo==='PR'?'rel-ref-tag-pr':f.tipo==='Cartão BM'?'rel-ref-tag-bm':'rel-ref-tag-chamado')}>{f.tipo}</span><span className="min-w-0 flex-1 text-sm">{f.titulo}</span><span className="shrink-0 text-xs text-[var(--rel-muted)]">{f.id}</span></button>)}{!fontesFiltradas.length && <p className="rel-desc p-2">Nenhuma referência encontrada. Confira a permissão de leitura das coleções de origem.</p>}</div></div>}
