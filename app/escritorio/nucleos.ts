@@ -11,11 +11,11 @@ export interface Nucleo {
   mesas: MesaPlanta[];
 }
 
-export function agrupaNucleos(mesas: MesaPlanta[], porNucleo = MESAS_POR_NUCLEO): Nucleo[] {
+export function agrupaNucleos(mesas: MesaPlanta[], nomes: Record<string, string> = {}, porNucleo = MESAS_POR_NUCLEO): Nucleo[] {
   const nucleos: Nucleo[] = [];
   for (let i = 0; i < mesas.length; i += porNucleo) {
     const numero = nucleos.length + 1;
-    nucleos.push({ id: `nucleo-${numero}`, numero, nome: `Núcleo ${String(numero).padStart(2, '0')}`, mesas: mesas.slice(i, i + porNucleo) });
+    nucleos.push({ id: `nucleo-${numero}`, numero, nome: nomes[`nucleo-${numero}`] || `Núcleo ${String(numero).padStart(2, '0')}`, mesas: mesas.slice(i, i + porNucleo) });
   }
   return nucleos;
 }

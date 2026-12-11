@@ -4,7 +4,7 @@ import { Fragment, useMemo } from 'react';
 import { Briefcase, Coffee, Home, Minus, Plus, RotateCcw, Trash2, UserX, Users } from 'lucide-react';
 import { ativo, chamadoRelatus, corDe, nomeDe, Rosto, type Pessoa } from './comum';
 import { agrupaNucleos, situacaoDaPessoa } from './nucleos';
-import { MAX_CADEIRAS, assentosDe, type Lado, type MesaPlanta } from './planta';
+import { MAX_CADEIRAS, NOME_NUCLEO_MAX, assentosDe, type Lado, type MesaPlanta } from './planta';
 
 interface Props {
   mesas: MesaPlanta[];
@@ -15,6 +15,8 @@ interface Props {
   salvando: boolean;
   resolvidos?: Record<string, number>;
   emReuniao?: Set<string>;
+  nomesNucleos?: Record<string, string>;
+  onRenomearNucleo?: (nucleoId: string, nome: string) => void;
   onEscolher: (mesaId: string, assentoId: string) => void;
   onCadeiras: (mesaId: string, lado: Lado, passo: number) => void;
   onRemoverMesa: (mesaId: string) => void;
@@ -24,8 +26,8 @@ interface Props {
 
 const SEM_REUNIAO = new Set<string>();
 
-export default function PlantaEscritorio({ mesas, pessoas, removidos, meuUid, configurando, salvando, resolvidos = {}, emReuniao = SEM_REUNIAO, onEscolher, onCadeiras, onRemoverMesa, onEliminar, onRestaurar }: Props) {
-  const nucleos = useMemo(() => agrupaNucleos(mesas), [mesas]);
+export default function PlantaEscritorio({ mesas, pessoas, removidos, meuUid, configurando, salvando, resolvidos = {}, emReuniao = SEM_REUNIAO, nomesNucleos, onRenomearNucleo, onEscolher, onCadeiras, onRemoverMesa, onEliminar, onRestaurar }: Props) {
+  const nucleos = useMemo(() => agrupaNucleos(mesas, nomesNucleos), [mesas, nomesNucleos]);
   const hoje = new Date();
   const ocupante = (mesaId: string, assentoId: string) => pessoas.find((p) => p.mesaId === mesaId && p.assentoId === assentoId);
 
@@ -119,7 +121,9 @@ export default function PlantaEscritorio({ mesas, pessoas, removidos, meuUid, co
         <div className="mx-auto grid w-max gap-6">
           {nucleos.map((n) => (
             <section key={n.id} aria-label={n.nome} className="relative rounded-xl border-2 border-dashed border-[var(--rel-muted)] px-5 pb-4 pt-7">
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--rel-line)] bg-[var(--rel-surface)] px-3 py-0.5 text-xs font-semibold shadow-sm">{n.nome}</span>
+              {configurando && onRenomearNucleo
+                ? <input key={n.nome} aria-label={`Nome do ${n.nome}`} defaultValue={n.nome} maxLength={NOME_NUCLEO_MAX} disabled={salvando} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== n.nome) onRenomearNucleo(n.id, v); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} className="absolute -top-3.5 left-1/2 w-52 -translate-x-1/2 rounded-full border border-[var(--rel-primary)] bg-[var(--rel-surface)] px-3 py-0.5 text-center text-xs font-semibold shadow-sm" />
+                : <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--rel-line)] bg-[var(--rel-surface)] px-3 py-0.5 text-xs font-semibold shadow-sm">{n.nome}</span>}
               <div className="flex items-start gap-6">{n.mesas.map((m) => <Fragment key={m.id}>{mesaVisual(m)}</Fragment>)}</div>
             </section>
           ))}

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarClock, MessageCircle, Plus, Trash2, Users } from 'lucide-react';
+import { CalendarClock, ExternalLink, FolderOpen, MessageCircle, Plus, Trash2, Users } from 'lucide-react';
 import { Rosto, corDe, nomeDe, type Pessoa } from './comum';
+import { urlSegura } from './url';
 import { DIAS_SEMANA, descreveReuniao, emAndamento, proximaOcorrencia, salaDaReuniao, type ReuniaoProgramada } from './planta';
 
 export type SalaAberta = { id: string; anfitriaoNome: string; membros: string[]; criadaEm?: { toDate?: () => Date } };
@@ -18,7 +19,7 @@ interface Props {
   onSalvar: (reunioes: ReuniaoProgramada[]) => void;
 }
 
-const VAZIA = { nome: '', dias: [] as number[], datas: '', inicio: '09:00', fim: '10:00' };
+const VAZIA = { nome: '', dias: [] as number[], datas: '', inicio: '09:00', fim: '10:00', link: '', gravacoes: '' };
 
 function Mesa({ membros }: { membros: Pessoa[] }) {
   return (
@@ -44,11 +45,16 @@ export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, co
   const membrosDe = (id: string) => (abertas.find((s) => s.id === id)?.membros ?? []).map((uid) => pessoas.find((p) => p.uid === uid)).filter((p): p is Pessoa => !!p);
   const avulsas = abertas.filter((s) => !s.id.startsWith('reuniao-'));
   const datas = nova.datas.split(/[\s,;]+/).map((d) => d.split('/').reverse().join('-')).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-  const valida = nova.nome.trim() && (nova.dias.length || datas.length) && nova.inicio < nova.fim;
+  const linkOk = (v: string) => !v.trim() || !!urlSegura(v);
+  const valida = nova.nome.trim() && (nova.dias.length || datas.length) && nova.inicio < nova.fim && linkOk(nova.link) && linkOk(nova.gravacoes);
+  const atualiza = (id: string, campo: 'link' | 'gravacoes', valor: string) => {
+    if (!linkOk(valor)) return;
+    onSalvar(programadas.map((x) => (x.id === id ? { ...x, [campo]: urlSegura(valor) } : x)));
+  };
 
   const adiciona = () => {
     if (!valida) return;
-    onSalvar([...programadas, { id: String(Date.now()), nome: nova.nome.trim(), dias: nova.dias, datas, inicio: nova.inicio, fim: nova.fim }]);
+    onSalvar([...programadas, { id: String(Date.now()), nome: nova.nome.trim(), dias: nova.dias, datas, inicio: nova.inicio, fim: nova.fim, link: urlSegura(nova.link), gravacoes: urlSegura(nova.gravacoes) }]);
     setNova(VAZIA);
   };
 
@@ -68,6 +74,16 @@ export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, co
                 <span>{descreveReuniao(r)}</span>
                 <span className={ativa ? 'reuniao-agora' : ''}>{ativa ? `Em andamento · ${membros.length} na sala` : proxima ? `Próxima: ${proxima.toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'Sem próximas datas'}</span>
               </div>
+              <div className="flex flex-wrap gap-2">
+                {r.link && <a className="rel-btn rel-btn-outline rel-btn-sm" href={r.link} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Link da reunião</a>}
+                {r.gravacoes && <a className="rel-btn rel-btn-ghost rel-btn-sm" href={r.gravacoes} target="_blank" rel="noreferrer"><FolderOpen size={14} /> Gravações</a>}
+              </div>
+              {configurando && (
+                <div className="grid w-full gap-1">
+                  <input className="rel-input" aria-label={`Link da reunião ${r.nome}`} defaultValue={r.link} placeholder="Link da reunião (https://...)" onBlur={(e) => { if (e.target.value.trim() !== r.link) atualiza(r.id, 'link', e.target.value); }} />
+                  <input className="rel-input" aria-label={`Link das gravações ${r.nome}`} defaultValue={r.gravacoes} placeholder="Link da pasta de gravações (https://...)" onBlur={(e) => { if (e.target.value.trim() !== r.gravacoes) atualiza(r.id, 'gravacoes', e.target.value); }} />
+                </div>
+              )}
               {ativa && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => onEntrar(sala, r.nome)}><MessageCircle size={15} />{membros.some((p) => p.uid === meuUid) ? 'Voltar à sala' : 'Entrar'}</button>}
               {configurando && <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" disabled={salvando} onClick={() => onSalvar(programadas.filter((x) => x.id !== r.id))} aria-label={`Remover a reunião ${r.nome}`}><Trash2 size={14} /></button>}
             </article>
@@ -101,6 +117,9 @@ export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, co
           <input className="rel-input" aria-label="Datas avulsas" placeholder="Datas avulsas (dd/mm/aaaa, separadas por vírgula)" value={nova.datas} onChange={(e) => setNova({ ...nova, datas: e.target.value })} />
           <label className="rel-label">Início <input type="time" className="rel-input" value={nova.inicio} onChange={(e) => setNova({ ...nova, inicio: e.target.value })} /></label>
           <label className="rel-label">Fim <input type="time" className="rel-input" value={nova.fim} onChange={(e) => setNova({ ...nova, fim: e.target.value })} /></label>
+          <input className="rel-input" aria-label="Link da reunião" placeholder="Link da reunião (https://...)" value={nova.link} onChange={(e) => setNova({ ...nova, link: e.target.value })} />
+          <input className="rel-input" aria-label="Link das gravações" placeholder="Link da pasta de gravações (https://...)" value={nova.gravacoes} onChange={(e) => setNova({ ...nova, gravacoes: e.target.value })} />
+          {(!linkOk(nova.link) || !linkOk(nova.gravacoes)) && <p className="rel-notice rel-notice-error">Os links precisam começar com https://</p>}
           <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" disabled={salvando || !valida} onClick={adiciona}><Plus size={14} /> Programar</button>
         </fieldset>
       )}

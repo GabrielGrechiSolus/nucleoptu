@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, arrayRemove, arrayUnion, collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { BellRing, Building2, CalendarClock, Coffee, LoaderCircle, Plus, Send, Settings2, X } from 'lucide-react';
+import { BellRing, Building2, CalendarClock, Coffee, History, LoaderCircle, Plus, Send, Settings2, X } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { db } from '../../firebase';
 import withAuth from '../components/withAuth';
@@ -17,6 +17,8 @@ import QuadrosEscritorio from './QuadrosEscritorio';
 import { podeVerRelatus } from '../chamados/relatusAcesso';
 import SalasReuniao, { type SalaAberta } from './SalasReuniao';
 import { STATUS, ativo, nomeDe, rotuloDe, type Pessoa, type Status } from './comum';
+import HistoricoReunioes from './HistoricoReunioes';
+import { registraParticipacao } from './reunioes';
 import { MESAS_PADRAO, lePlanta, mudaCadeiras, removeMesa, type Lado, type Planta, type ReuniaoProgramada } from './planta';
 
 type Fonte = { tipo: string; id: string; titulo: string; url: string };
@@ -39,8 +41,9 @@ function EscritorioPage() {
   const [erroUsuarios, setErroUsuarios] = useState('');
   const [reunindo, setReunindo] = useState(false);
   const [convitesCafe, setConvitesCafe] = useState<ConviteCafe[]>([]);
+  const [versaoHistorico, setVersaoHistorico] = useState(0);
   const [salas, setSalas] = useState<SalaAberta[]>([]);
-  const [planta, setPlanta] = useState<Planta>({ mesas: MESAS_PADRAO, removidos: [], reunioes: [] });
+  const [planta, setPlanta] = useState<Planta>({ mesas: MESAS_PADRAO, removidos: [], reunioes: [], nucleos: {} });
   const [configurando, setConfigurando] = useState(false);
   const [salvandoPlanta, setSalvandoPlanta] = useState(false);
   const [modalCafe, setModalCafe] = useState(false);
@@ -140,6 +143,8 @@ function EscritorioPage() {
 
   const entrarSala = async (salaId: string, nome: string) => {
     if (!user) return;
+    const programada = planta.reunioes.find((r) => salaId.startsWith(`reuniao-${r.id}-`));
+    void registraParticipacao({ uid: user.uid, nome: meuNome }, { salaId, nome: programada?.nome || nome, inicio: programada?.inicio, fim: programada?.fim, link: programada?.link, gravacao: programada?.gravacoes }).then(() => setVersaoHistorico((v) => v + 1)).catch(() => undefined);
     const ref = doc(db, 'office_meetings', salaId);
     try {
       try { await updateDoc(ref, { membros: arrayUnion(user.uid) }); }
@@ -214,6 +219,8 @@ function EscritorioPage() {
         <PlantaEscritorio
           resolvidos={resolvidos}
           emReuniao={emReuniao}
+          nomesNucleos={planta.nucleos}
+          onRenomearNucleo={(id, nome) => void salvarPlanta({ nucleos: { ...planta.nucleos, [id]: nome } })}
           mesas={planta.mesas}
           pessoas={equipe}
           removidos={todas.filter((p) => removidos.has(p.uid))}
@@ -249,6 +256,11 @@ function EscritorioPage() {
           })}</div>}
         </section>
       </div>
+
+      <section className="rel-box border border-[var(--rel-line)]">
+        <div className="rel-section-head"><div><h2 className="flex items-center gap-2 font-semibold"><History size={18} /> Histórico de reuniões</h2><p className="rel-desc">Quem participou, link da gravação e ata de cada reunião. Qualquer pessoa pode completar o registro.</p></div></div>
+        <div className="mt-3"><HistoricoReunioes usuario={meuNome} atualiza={versaoHistorico} /></div>
+      </section>
 
       <section className="rel-box border border-[var(--rel-line)]">
         <div className="rel-section-head"><div><h2 className="font-semibold">Minha mesa</h2><p className="rel-desc">Seu status e o que está fazendo agora. Ao consultar um chamado no Relatus, ele aparece sozinho no seu lugar.</p></div></div>

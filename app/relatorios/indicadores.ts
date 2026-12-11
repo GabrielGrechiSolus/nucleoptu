@@ -21,20 +21,25 @@ export interface DesempenhoPessoa {
   saldo: number;
 }
 
-export function desempenhoPorPessoa(a: Analise): { linhas: DesempenhoPessoa[]; fechadosEstimado: boolean } {
+const chaveDoNome = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+export function desempenhoPorPessoa(a: Analise): { linhas: DesempenhoPessoa[]; fechadosEstimado: boolean; fechadosForaDoRelatorio: number } {
   const pessoas = new Map<string, DesempenhoPessoa>();
   const pessoa = (nome: string) => {
-    if (!pessoas.has(nome)) pessoas.set(nome, { nome, emCarteira: 0, abertosNoPeriodo: 0, fechados: 0, saldo: 0 });
-    return pessoas.get(nome) as DesempenhoPessoa;
+    const chave = chaveDoNome(nome);
+    if (!pessoas.has(chave)) pessoas.set(chave, { nome: nome.trim(), emCarteira: 0, abertosNoPeriodo: 0, fechados: 0, saldo: 0 });
+    return pessoas.get(chave) as DesempenhoPessoa;
   };
   for (const l of a.abertos) if (!semAnalista(l)) pessoa(l.operador).emCarteira++;
   for (const l of a.doPeriodo) if (l.operador && !/^\./.test(l.operador)) pessoa(l.operador).abertosNoPeriodo++;
   const abertos = new Set(a.abertos.map((l) => String(l.numero)));
   const estimado = a.fechadosPorAnalista === null;
   const fechados: Contagem[] = a.fechadosPorAnalista ?? contaPor(a.doPeriodo.filter((l) => !abertos.has(String(l.numero)) && l.operador && !/^\./.test(l.operador)), (l) => l.operador);
-  for (const f of fechados) pessoa(f.nome).fechados = f.quantidade;
+  for (const f of fechados) pessoa(f.nome).fechados += f.quantidade;
   const linhas = [...pessoas.values()].map((p) => ({ ...p, saldo: p.fechados - p.abertosNoPeriodo }));
-  return { linhas: linhas.sort((x, y) => y.fechados - x.fechados || x.nome.localeCompare(y.nome, 'pt-BR')), fechadosEstimado: estimado };
+  const somados = linhas.reduce((n, l) => n + l.fechados, 0);
+  const fechadosForaDoRelatorio = !estimado && !a.restrito && typeof a.fechadosNoPeriodo === 'number' ? Math.max(0, a.fechadosNoPeriodo - somados) : 0;
+  return { linhas: linhas.sort((x, y) => y.fechados - x.fechados || x.nome.localeCompare(y.nome, 'pt-BR')), fechadosEstimado: estimado, fechadosForaDoRelatorio };
 }
 
 export interface TempoESla {

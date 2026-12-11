@@ -11,6 +11,10 @@ describe('nucleos do escritorio', () => {
     expect(n.map((x) => [x.nome, x.mesas.length])).toEqual([['Núcleo 01', 3], ['Núcleo 02', 2]]);
   });
 
+  it('usa o nome personalizado do núcleo', () => {
+    expect(agrupaNucleos([1, 2, 3, 4].map(mesa), { 'nucleo-2': 'Suporte PTU' }).map((x) => x.nome)).toEqual(['Núcleo 01', 'Suporte PTU']);
+  });
+
   it('conta resolvidos hoje so do proprio login', () => {
     const hoje = new Date(2026, 11, 11);
     const c = (situacao: string, atualizadoEm: string, autoresLogin: string[]) => ({ situacao, atualizadoEm, autoresLogin }) as never;

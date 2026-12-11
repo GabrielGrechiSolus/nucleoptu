@@ -15,6 +15,15 @@ const abre = (props: Partial<React.ComponentProps<typeof PlantaEscritorio>> = {}
 };
 
 describe('lugares do escritório', () => {
+  it('renomeia o núcleo ao configurar', () => {
+    const onRenomearNucleo = jest.fn();
+    abre({ configurando: true, onRenomearNucleo } as never);
+    const campo = screen.getByLabelText('Nome do Núcleo 01') as HTMLInputElement;
+    fireEvent.change(campo, { target: { value: 'Suporte PTU' } });
+    fireEvent.blur(campo);
+    expect(onRenomearNucleo).toHaveBeenCalledWith('nucleo-1', 'Suporte PTU');
+  });
+
   it('agrupa de 3 em 3 mesas em núcleos', () => {
     abre({ mesas: [1, 2, 3, 4].map((n) => ({ id: 'm' + n, nome: 'Mesa ' + n, norte: 4, sul: 4 })) });
     expect(screen.getByRole('region', { name: 'Núcleo 01' })).toBeTruthy();
@@ -72,5 +81,26 @@ describe('salas de reunião programadas', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Datas avulsas' }), { target: { value: '15/12/2026' } });
     fireEvent.click(screen.getByRole('button', { name: /Programar/ }));
     expect(onSalvar.mock.calls[0][0][2]).toMatchObject({ nome: 'Planejamento', dias: [], datas: ['2026-12-15'], inicio: '09:00', fim: '10:00' });
+  });
+});
+
+describe('links das reuniões programadas', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('mostra o link da reunião e das gravações e programa com links', () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 7, 9, 10) });
+    const onSalvar = jest.fn();
+    const daily = { id: 'd', nome: 'Daily', dias: [1], datas: [], inicio: '09:00', fim: '09:30', link: 'https://meet.exemplo.com/daily', gravacoes: 'https://drive.exemplo.com/gravacoes' };
+    render(<SalasReuniao programadas={[daily]} abertas={[]} pessoas={[]} configurando salvando={false} onEntrar={jest.fn()} onSalvar={onSalvar} />);
+    expect(screen.getByRole('link', { name: /Link da reunião/ }).getAttribute('href')).toBe('https://meet.exemplo.com/daily');
+    expect(screen.getByRole('link', { name: /Gravações/ }).getAttribute('href')).toBe('https://drive.exemplo.com/gravacoes');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da reunião' }), { target: { value: 'Retro' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Datas avulsas' }), { target: { value: '15/12/2026' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Link da reunião' }), { target: { value: 'http://inseguro' } });
+    expect(screen.getByText(/precisam começar com https/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: /Programar/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Link da reunião' }), { target: { value: 'https://meet.exemplo.com/retro' } });
+    fireEvent.click(screen.getByRole('button', { name: /Programar/ }));
+    expect(onSalvar.mock.calls[0][0][1]).toMatchObject({ nome: 'Retro', link: 'https://meet.exemplo.com/retro', gravacoes: '' });
   });
 });

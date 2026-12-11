@@ -155,7 +155,7 @@ function Sla({ itens, sla }: { itens: ItemFila[]; sla: ResumoSla }) {
 }
 
 function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | null }) {
-  const { linhas, fechadosEstimado } = useMemo(() => desempenhoPorPessoa(analise), [analise]);
+  const { linhas, fechadosEstimado, fechadosForaDoRelatorio } = useMemo(() => desempenhoPorPessoa(analise), [analise]);
   const extra = useMemo(() => tempoESlaPorPessoa(analise, itens ?? []), [analise, itens]);
   const semTma = linhas.every((l) => !extra.get(l.nome)?.medidos);
   const padrinho = (n: string) => analise.padrinhos?.find((p) => p.nome === n);
@@ -163,7 +163,7 @@ function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | nul
   const prazo = (n: string) => (itens ? extra.get(n)?.noPrazo ?? null : null);
   const venc = (n: string) => extra.get(n)?.vencidos ?? 0;
   const pendentes = linhas.reduce((n, l) => n + l.emCarteira, 0);
-  const fechadosTotal = linhas.reduce((n, l) => n + l.fechados, 0);
+  const fechadosTotal = linhas.reduce((n, l) => n + l.fechados, 0) + fechadosForaDoRelatorio;
   const maior = Math.max(1, ...linhas.map((l) => Math.max(l.fechados, l.abertosNoPeriodo)));
   const media = linhas.length ? Math.round((linhas.reduce((n, l) => n + l.fechados, 0) / linhas.length) * 10) / 10 : 0;
   return (
@@ -175,6 +175,7 @@ function Pessoas({ analise, itens }: { analise: Analise; itens: ItemFila[] | nul
         <Indicador valor={String(linhas.reduce((n, l) => n + venc(l.nome), 0))} rotulo="com SLA vencido" />
       </div>
       {fechadosEstimado && <p className="rel-notice rel-notice-alert">O Relatus não liberou o relatório Acompanhamento padrinhos (o mesmo de Estatísticas de atendimentos) para esta conta. Os fechados abaixo são uma estimativa pelos chamados abertos no período e não batem com o Relatus.</p>}
+      {fechadosForaDoRelatorio > 0 && <p className="rel-notice rel-notice-alert">O total de fechados do Relatus é {analise.fechadosNoPeriodo}, mas o relatório por analista soma {fechadosTotal - fechadosForaDoRelatorio}. Os {fechadosForaDoRelatorio} restantes foram fechados por quem não aparece nesse relatório (por exemplo, quem saiu da equipe) e não entram nas linhas por pessoa.</p>}
       {!analise.restrito && <p className="rel-desc">Média de {media} fechados por pessoa no período.</p>}
       {analise.padrinhos && analise.padrinhos.length > 0 && (
         <Secao titulo="Estatísticas de atendimentos (Relatus)">

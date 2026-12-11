@@ -38,6 +38,21 @@ describe('desempenho por pessoa', () => {
   });
 });
 
+describe('fechados completos', () => {
+  it('junta nomes iguais com acento ou caixa diferentes e soma os fechados', () => {
+    const a = analise({ abertos: [linha(1, 'José Lima')], doPeriodo: [linha(1, 'JOSE LIMA')], fechadosPorAnalista: [{ nome: 'Jose  Lima', quantidade: 3 }, { nome: 'José Lima', quantidade: 2 }], fechadosNoPeriodo: 5 });
+    const { linhas, fechadosForaDoRelatorio } = desempenhoPorPessoa(a);
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]).toMatchObject({ fechados: 5, emCarteira: 1, abertosNoPeriodo: 1 });
+    expect(fechadosForaDoRelatorio).toBe(0);
+  });
+  it('mostra a diferenca entre o total do Relatus e a soma por analista', () => {
+    const a = analise({ fechadosPorAnalista: [{ nome: 'Ana', quantidade: 4 }], fechadosNoPeriodo: 9 });
+    expect(desempenhoPorPessoa(a).fechadosForaDoRelatorio).toBe(5);
+    expect(desempenhoPorPessoa({ ...a, restrito: true }).fechadosForaDoRelatorio).toBe(0);
+  });
+});
+
 describe('assuntos repetidos', () => {
   const a500 = (n: number, op: string, cliente = 'Cliente A') => linha(n, op, 'A500 sem executante', cliente);
   it('agrupa por assunto, pessoa e cliente e classifica a gravidade', () => {

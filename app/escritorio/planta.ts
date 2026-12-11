@@ -1,3 +1,5 @@
+import { urlSegura } from './url';
+
 export type Lado = 'norte' | 'sul';
 
 export interface MesaPlanta {
@@ -14,13 +16,18 @@ export interface ReuniaoProgramada {
   datas: string[];
   inicio: string;
   fim: string;
+  link: string;
+  gravacoes: string;
 }
 
 export interface Planta {
   mesas: MesaPlanta[];
   removidos: string[];
   reunioes: ReuniaoProgramada[];
+  nucleos: Record<string, string>;
 }
+
+export const NOME_NUCLEO_MAX = 40;
 
 export const MAX_CADEIRAS = 12;
 export const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -44,8 +51,12 @@ export function lePlanta(dados: Record<string, unknown> | undefined): Planta {
       datas: textos(r.datas).filter((d) => DATA.test(d)),
       inicio: String(r.inicio),
       fim: String(r.fim),
+      link: urlSegura(r.link),
+      gravacoes: urlSegura(r.gravacoes),
     }));
-  return { mesas: mesas.length ? mesas : MESAS_PADRAO, removidos: textos(dados?.removidos), reunioes };
+  const bruto = dados?.nucleos && typeof dados.nucleos === 'object' ? (dados.nucleos as Record<string, unknown>) : {};
+  const nucleos = Object.fromEntries(Object.entries(bruto).filter(([, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k, String(v).trim().slice(0, NOME_NUCLEO_MAX)]));
+  return { mesas: mesas.length ? mesas : MESAS_PADRAO, removidos: textos(dados?.removidos), reunioes, nucleos };
 }
 
 export function mudaCadeiras(mesas: MesaPlanta[], mesaId: string, lado: Lado, passo: number): MesaPlanta[] {
