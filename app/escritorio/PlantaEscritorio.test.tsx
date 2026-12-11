@@ -24,6 +24,13 @@ describe('lugares do escritório', () => {
     expect(onRenomearNucleo).toHaveBeenCalledWith('nucleo-1', 'Suporte PTU');
   });
 
+  it('remove um núcleo ao configurar, menos o único', () => {
+    const onRemoverNucleo = jest.fn();
+    abre({ configurando: true, onRemoverNucleo, mesas: [1, 2, 3, 4].map((n) => ({ id: 'm' + n, nome: 'Mesa ' + n, norte: 4, sul: 4 })) } as never);
+    fireEvent.click(screen.getAllByRole('button', { name: /Remover núcleo/ })[1]);
+    expect(onRemoverNucleo).toHaveBeenCalledWith('nucleo-2', 'Núcleo 02');
+  });
+
   it('agrupa de 3 em 3 mesas em núcleos', () => {
     abre({ mesas: [1, 2, 3, 4].map((n) => ({ id: 'm' + n, nome: 'Mesa ' + n, norte: 4, sul: 4 })) });
     expect(screen.getByRole('region', { name: 'Núcleo 01' })).toBeTruthy();

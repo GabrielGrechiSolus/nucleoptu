@@ -42,3 +42,18 @@ export function situacaoDaPessoa(p: Pessoa, emReuniao: boolean, hoje: Date): Sit
   if (p.status === 'pausa') return { rotulo: 'Na copa (café)', tipo: 'copa', local };
   return { rotulo: rotuloDe(p), tipo: 'livre', local };
 }
+
+export function adicionaNucleo(mesas: MesaPlanta[], agora = Date.now()): MesaPlanta[] {
+  const completar = (MESAS_POR_NUCLEO - (mesas.length % MESAS_POR_NUCLEO)) % MESAS_POR_NUCLEO;
+  const novas = Array.from({ length: completar + MESAS_POR_NUCLEO }, (_, i) => ({ id: `mesa-${agora}-${i + 1}`, nome: `Mesa ${mesas.length + i + 1}`, norte: 4, sul: 4 }));
+  return [...mesas, ...novas];
+}
+
+export function removeNucleo(mesas: MesaPlanta[], nomes: Record<string, string>, nucleoId: string): { mesas: MesaPlanta[]; nucleos: Record<string, string> } {
+  const todos = agrupaNucleos(mesas);
+  if (todos.length <= 1 || !todos.some((n) => n.id === nucleoId)) return { mesas, nucleos: nomes };
+  const restantes = todos.filter((n) => n.id !== nucleoId);
+  const nucleos: Record<string, string> = {};
+  restantes.forEach((n, i) => { if (nomes[n.id]) nucleos[`nucleo-${i + 1}`] = nomes[n.id]; });
+  return { mesas: restantes.flatMap((n) => n.mesas), nucleos };
+}

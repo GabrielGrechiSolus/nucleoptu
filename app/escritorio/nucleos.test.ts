@@ -1,4 +1,4 @@
-import { agrupaNucleos, resolvidosHoje, situacaoDaPessoa } from './nucleos';
+import { adicionaNucleo, agrupaNucleos, removeNucleo, resolvidosHoje, situacaoDaPessoa } from './nucleos';
 import type { Pessoa } from './comum';
 
 const mesa = (n: number) => ({ id: `m${n}`, nome: `Mesa ${n}`, norte: 4, sul: 4 });
@@ -9,6 +9,28 @@ describe('nucleos do escritorio', () => {
   it('agrupa de 3 em 3 mesas', () => {
     const n = agrupaNucleos([1, 2, 3, 4, 5].map(mesa));
     expect(n.map((x) => [x.nome, x.mesas.length])).toEqual([['Núcleo 01', 3], ['Núcleo 02', 2]]);
+  });
+
+  it('adiciona um núcleo novo com 3 mesas, completando o último se faltar', () => {
+    const completo = adicionaNucleo([1, 2, 3].map(mesa), 10);
+    expect(completo).toHaveLength(6);
+    expect(agrupaNucleos(completo).map((n) => n.mesas.length)).toEqual([3, 3]);
+    expect(new Set(completo.map((m) => m.id)).size).toBe(6);
+    const incompleto = adicionaNucleo([1, 2, 3, 4].map(mesa), 10);
+    expect(agrupaNucleos(incompleto).map((n) => n.mesas.length)).toEqual([3, 3, 3]);
+    expect(incompleto).toHaveLength(9);
+  });
+
+  it('remove um núcleo e reordena os nomes dos seguintes', () => {
+    const mesas = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(mesa);
+    const r = removeNucleo(mesas, { 'nucleo-1': 'A', 'nucleo-3': 'C' }, 'nucleo-2');
+    expect(r.mesas.map((m) => m.id)).toEqual(['m1', 'm2', 'm3', 'm7', 'm8', 'm9']);
+    expect(r.nucleos).toEqual({ 'nucleo-1': 'A', 'nucleo-2': 'C' });
+  });
+
+  it('não remove o único núcleo', () => {
+    const mesas = [1, 2, 3].map(mesa);
+    expect(removeNucleo(mesas, {}, 'nucleo-1').mesas).toBe(mesas);
   });
 
   it('usa o nome personalizado do núcleo', () => {

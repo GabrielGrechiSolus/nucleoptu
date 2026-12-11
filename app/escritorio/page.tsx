@@ -19,6 +19,7 @@ import SalasReuniao, { type SalaAberta } from './SalasReuniao';
 import { STATUS, ativo, nomeDe, rotuloDe, type Pessoa, type Status } from './comum';
 import HistoricoReunioes from './HistoricoReunioes';
 import { salaDaReuniao } from './planta';
+import { adicionaNucleo, removeNucleo } from './nucleos';
 import { MESAS_PADRAO, lePlanta, mudaCadeiras, removeMesa, type Lado, type Planta, type ReuniaoProgramada } from './planta';
 
 type Fonte = { tipo: string; id: string; titulo: string; url: string };
@@ -213,13 +214,15 @@ function EscritorioPage() {
           <div><h2 className="font-semibold">Lugares</h2><p className="rel-desc">Escolha uma cadeira vazia. O balão azul mostra o chamado que a pessoa está consultando no Relatus.</p></div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" aria-pressed={configurando} onClick={() => setConfigurando((v) => !v)}><Settings2 size={15} />{configurando ? 'Concluir configuração' : 'Configurar escritório'}</button>
-            {configurando && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" disabled={salvandoPlanta} onClick={() => void salvarPlanta({ mesas: [...planta.mesas, { id: `mesa-${Date.now()}`, nome: `Mesa ${planta.mesas.length + 1}`, norte: 4, sul: 4 }] })}><Plus size={15} /> Adicionar mesa</button>}
+            {configurando && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" disabled={salvandoPlanta} onClick={() => void salvarPlanta({ mesas: adicionaNucleo(planta.mesas) })}><Plus size={15} /> Adicionar núcleo</button>}
+            {configurando && <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" disabled={salvandoPlanta} onClick={() => void salvarPlanta({ mesas: [...planta.mesas, { id: `mesa-${Date.now()}`, nome: `Mesa ${planta.mesas.length + 1}`, norte: 4, sul: 4 }] })}><Plus size={15} /> Adicionar mesa</button>}
           </div>
         </div>
         <PlantaEscritorio
           resolvidos={resolvidos}
           emReuniao={emReuniao}
           nomesNucleos={planta.nucleos}
+          onRemoverNucleo={(id, nome) => { if (window.confirm(`Remover o ${nome} e todas as mesas dele? Quem estava sentado nelas precisará escolher outro lugar.`)) void salvarPlanta(removeNucleo(planta.mesas, planta.nucleos, id)); }}
           onRenomearNucleo={(id, nome) => void salvarPlanta({ nucleos: { ...planta.nucleos, [id]: nome } })}
           mesas={planta.mesas}
           pessoas={equipe}

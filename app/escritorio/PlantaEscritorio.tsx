@@ -17,6 +17,7 @@ interface Props {
   emReuniao?: Set<string>;
   nomesNucleos?: Record<string, string>;
   onRenomearNucleo?: (nucleoId: string, nome: string) => void;
+  onRemoverNucleo?: (nucleoId: string, nome: string) => void;
   onEscolher: (mesaId: string, assentoId: string) => void;
   onCadeiras: (mesaId: string, lado: Lado, passo: number) => void;
   onRemoverMesa: (mesaId: string) => void;
@@ -26,7 +27,7 @@ interface Props {
 
 const SEM_REUNIAO = new Set<string>();
 
-export default function PlantaEscritorio({ mesas, pessoas, removidos, meuUid, configurando, salvando, resolvidos = {}, emReuniao = SEM_REUNIAO, nomesNucleos, onRenomearNucleo, onEscolher, onCadeiras, onRemoverMesa, onEliminar, onRestaurar }: Props) {
+export default function PlantaEscritorio({ mesas, pessoas, removidos, meuUid, configurando, salvando, resolvidos = {}, emReuniao = SEM_REUNIAO, nomesNucleos, onRenomearNucleo, onRemoverNucleo, onEscolher, onCadeiras, onRemoverMesa, onEliminar, onRestaurar }: Props) {
   const nucleos = useMemo(() => agrupaNucleos(mesas, nomesNucleos), [mesas, nomesNucleos]);
   const hoje = new Date();
   const ocupante = (mesaId: string, assentoId: string) => pessoas.find((p) => p.mesaId === mesaId && p.assentoId === assentoId);
@@ -124,6 +125,7 @@ export default function PlantaEscritorio({ mesas, pessoas, removidos, meuUid, co
               {configurando && onRenomearNucleo
                 ? <input key={n.nome} aria-label={`Nome do ${n.nome}`} defaultValue={n.nome} maxLength={NOME_NUCLEO_MAX} disabled={salvando} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== n.nome) onRenomearNucleo(n.id, v); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} className="absolute -top-3.5 left-1/2 w-52 -translate-x-1/2 rounded-full border border-[var(--rel-primary)] bg-[var(--rel-surface)] px-3 py-0.5 text-center text-xs font-semibold shadow-sm" />
                 : <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--rel-line)] bg-[var(--rel-surface)] px-3 py-0.5 text-xs font-semibold shadow-sm">{n.nome}</span>}
+              {configurando && onRemoverNucleo && <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm absolute right-2 top-1 text-[var(--rel-error)]" disabled={salvando || nucleos.length <= 1} onClick={() => onRemoverNucleo(n.id, n.nome)}><Trash2 size={12} /> Remover núcleo</button>}
               <div className="flex items-start gap-6">{n.mesas.map((m) => <Fragment key={m.id}>{mesaVisual(m)}</Fragment>)}</div>
             </section>
           ))}
