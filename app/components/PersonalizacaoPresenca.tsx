@@ -137,6 +137,7 @@ export async function carregarUsuariosNucleo() {
       name: String(perfil.name || perfil.displayName || perfil.email || 'Usuário'),
       email: String(perfil.email || ''),
       avatar: String(perfil.avatar || ''),
+      gitUser: String(perfil.gitUser || ''),
       mesaId: String(perfil.mesaId || ''),
       assentoId: String(perfil.assentoId || ''),
       homeOfficeDays: Array.isArray(perfil.homeOfficeDays)

@@ -10,7 +10,9 @@ import withAuth from '../components/withAuth';
 import { carregarFontesChat, carregarUsuariosNucleo, salvarStatusLocal } from '../components/PersonalizacaoPresenca';
 import { corresponde } from '../busca/motor';
 import LousaEquipe from './LousaEquipe';
-import Planta3D from './Planta3D';
+import PlantaEscritorio from './PlantaEscritorio';
+import { lerChamados } from '../chamados/chamadosDados';
+import { resolvidosHoje } from './nucleos';
 import QuadrosEscritorio from './QuadrosEscritorio';
 import { podeVerRelatus } from '../chamados/relatusAcesso';
 import SalasReuniao, { type SalaAberta } from './SalasReuniao';
@@ -84,6 +86,10 @@ function EscritorioPage() {
   }, [pessoas, presencas]);
   const removidos = useMemo(() => new Set(planta.removidos), [planta.removidos]);
   const equipe = useMemo(() => todas.filter((p) => !removidos.has(p.uid)), [todas, removidos]);
+  const [chamados, setChamados] = useState<Awaited<ReturnType<typeof lerChamados>>>([]);
+  useEffect(() => { void lerChamados().then(setChamados).catch(() => undefined); }, []);
+  const resolvidos = useMemo(() => Object.fromEntries(equipe.map((p) => [p.uid, resolvidosHoje(chamados, p.gitUser, new Date())])), [equipe, chamados]);
+  const emReuniao = useMemo(() => new Set(salas.flatMap((s) => s.membros ?? [])), [salas]);
   const self = equipe.find((p) => p.uid === user?.uid);
   const emAtividade = equipe.filter(ativo).length;
   const meuNome = user?.displayName || user?.email || 'Usuário';
@@ -205,7 +211,9 @@ function EscritorioPage() {
             {configurando && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" disabled={salvandoPlanta} onClick={() => void salvarPlanta({ mesas: [...planta.mesas, { id: `mesa-${Date.now()}`, nome: `Mesa ${planta.mesas.length + 1}`, norte: 4, sul: 4 }] })}><Plus size={15} /> Adicionar mesa</button>}
           </div>
         </div>
-        <Planta3D
+        <PlantaEscritorio
+          resolvidos={resolvidos}
+          emReuniao={emReuniao}
           mesas={planta.mesas}
           pessoas={equipe}
           removidos={todas.filter((p) => removidos.has(p.uid))}

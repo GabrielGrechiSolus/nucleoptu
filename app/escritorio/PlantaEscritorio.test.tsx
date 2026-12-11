@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import Planta3D from './Planta3D';
+import PlantaEscritorio from './PlantaEscritorio';
 import SalasReuniao from './SalasReuniao';
 import type { Pessoa } from './comum';
 
@@ -8,26 +8,37 @@ const agora = { toMillis: () => Date.now() };
 const pessoa = (uid: string, nome: string, extra: Partial<Pessoa> = {}): Pessoa => ({ uid, name: nome, status: 'online', lastSeenAt: agora, ...extra });
 const mesas = [{ id: 'm1', nome: 'Mesa 1', norte: 2, sul: 1 }];
 
-const abre = (props: Partial<React.ComponentProps<typeof Planta3D>> = {}) => {
+const abre = (props: Partial<React.ComponentProps<typeof PlantaEscritorio>> = {}) => {
   const acoes = { onEscolher: jest.fn(), onCadeiras: jest.fn(), onRemoverMesa: jest.fn(), onEliminar: jest.fn(), onRestaurar: jest.fn() };
-  render(<Planta3D mesas={mesas} pessoas={[]} removidos={[]} meuUid="eu" configurando={false} salvando={false} {...acoes} {...props} />);
+  render(<PlantaEscritorio mesas={mesas} pessoas={[]} removidos={[]} meuUid="eu" configurando={false} salvando={false} {...acoes} {...props} />);
   return acoes;
 };
 
 describe('lugares do escritório', () => {
+  it('agrupa de 3 em 3 mesas em núcleos', () => {
+    abre({ mesas: [1, 2, 3, 4].map((n) => ({ id: 'm' + n, nome: 'Mesa ' + n, norte: 4, sul: 4 })) });
+    expect(screen.getByRole('region', { name: 'Núcleo 01' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Núcleo 02' })).toBeTruthy();
+  });
+
   it('mostra cadeiras vazias e senta na escolhida', () => {
     const { onEscolher } = abre();
     fireEvent.click(screen.getByTitle('Sentar em Mesa 1, lugar S1'));
     expect(onEscolher).toHaveBeenCalledWith('m1', 'm1-s1');
   });
 
-  it('mostra o chamado que a pessoa consulta no Relatus e quem está na copa', () => {
+  it('mostra no balão o chamado do Relatus, o local, os resolvidos e quem está na copa ou em reunião', () => {
     abre({ pessoas: [
       pessoa('a', 'Ana', { mesaId: 'm1', assentoId: 'm1-n1', workingOn: { tipo: 'Relatus', titulo: '570001 · Erro no A500', url: 'https://relatus.solus.inf.br/atendimentos/numero/570001' } }),
       pessoa('b', 'Bruno', { mesaId: 'm1', assentoId: 'm1-n2', status: 'pausa' }),
-    ] });
+      pessoa('c', 'Carla', { mesaId: 'm1', assentoId: 'm1-s1', homeOfficeDays: [new Date().getDay()] }),
+    ], resolvidos: { a: 3 }, emReuniao: new Set(['c']) });
     expect(screen.getByRole('link', { name: /570001 · Erro no A500/ }).getAttribute('href')).toContain('/numero/570001');
-    expect(screen.getByText('na copa')).toBeTruthy();
+    expect(screen.getByText('Na copa (café)')).toBeTruthy();
+    expect(screen.getByText('Em reunião')).toBeTruthy();
+    expect(screen.getByText('Home office hoje')).toBeTruthy();
+    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getAllByText('Sem chamado em andamento').length).toBeGreaterThan(0);
   });
 
   it('configura cadeiras, remove mesa e elimina quem saiu', () => {

@@ -2,7 +2,7 @@ import { PRESENCA_VALIDA_MS } from '../presenca';
 
 export type Status = 'online' | 'ocupado' | 'ausente' | 'nao-perturbe' | 'ferias' | 'folga' | 'pausa';
 export type Trabalho = { titulo: string; tipo: string; url: string };
-export type Pessoa = { uid: string; name: string; email?: string; avatar?: string; homeOfficeDays?: number[]; mesaId?: string; assentoId?: string; status?: Status; lastSeenAt?: { toMillis?: () => number }; workingOn?: Trabalho | null };
+export type Pessoa = { uid: string; name: string; email?: string; avatar?: string; gitUser?: string; homeOfficeDays?: number[]; mesaId?: string; assentoId?: string; status?: Status; lastSeenAt?: { toMillis?: () => number }; workingOn?: Trabalho | null };
 
 export const STATUS: { value: Status; label: string; color: string }[] = [
   { value: 'online', label: 'Disponível', color: '#16a34a' }, { value: 'ocupado', label: 'Ocupado', color: '#d97706' },
