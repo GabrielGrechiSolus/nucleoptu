@@ -4,10 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { consultaRelatus, enviaRelatus } from '../chamados/relatusApi';
 import { lerSessaoRelatus } from '../chamados/relatusSessao';
+import ObservacoesChamado from '../chamados/observacoes/ObservacoesChamado';
 
 interface Contato { id: number; nome: string; email: string }
 interface Classificacao { id: number; nome: string; template: string }
-type Painel = 'teams' | 'complementar' | 'fechar' | null;
+type Painel = 'teams' | 'complementar' | 'fechar' | 'observacoes' | null;
 
 export const linkTeams = (email: string, numero: string) => `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${encodeURIComponent(`Olá! Sobre o chamado ${numero}: `)}`;
 
@@ -28,7 +29,7 @@ export default function AcoesChamado({ numero, urlBm, onFechado }: { numero: str
     setErro('');
     setAviso('');
     setPainel(painel === qual ? null : qual);
-    if (qual !== 'fechar' && !dados) consultaRelatus<{ contatos: Contato[]; classificacoes: Classificacao[] }>('acao', { numero }).then(setDados).catch((e: Error) => setErro(e.message));
+    if (qual !== 'fechar' && qual !== 'observacoes' && !dados) consultaRelatus<{ contatos: Contato[]; classificacoes: Classificacao[] }>('acao', { numero }).then(setDados).catch((e: Error) => setErro(e.message));
   };
 
   const envia = async (corpo: Record<string, unknown>, sucesso: string) => {
@@ -47,6 +48,11 @@ export default function AcoesChamado({ numero, urlBm, onFechado }: { numero: str
     }
   };
 
+  const laudar = () => {
+    setTipo('L');
+    if (painel !== 'complementar') abre('complementar');
+  };
+
   const escolheClassificacao = (id: string) => {
     setClassificacao(id);
     const modelo = dados?.classificacoes.find((c) => String(c.id) === id)?.template;
@@ -61,11 +67,15 @@ export default function AcoesChamado({ numero, urlBm, onFechado }: { numero: str
       <div className="flex flex-wrap gap-1">
         <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => abre('teams')}>Chamar cliente no Teams</button>
         {urlBm ? <a href={urlBm} target="_blank" rel="noreferrer" className="rel-btn rel-btn-outline rel-btn-sm no-underline">Abrir BM</a> : <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" disabled>Abrir BM</button>}
-        <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => abre('complementar')}>Complementar</button>
+        <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => abre('observacoes')}>Observações</button>
+        <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={laudar}>Laudar</button>
+        <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => { setTipo('E'); abre('complementar'); }}>Complementar</button>
         <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => abre('fechar')}>Fechar chamado</button>
       </div>
       {aviso && <p className="rel-notice rel-notice-ok mt-1">{aviso}</p>}
       {erro && <p className="rel-notice rel-notice-alert mt-1">{erro}</p>}
+
+      {painel === 'observacoes' && <div className="mt-2"><ObservacoesChamado contexto={{ numero }} /></div>}
 
       {painel === 'teams' && (
         <div className="mt-2 rounded-lg border border-[var(--rel-line)] p-2">

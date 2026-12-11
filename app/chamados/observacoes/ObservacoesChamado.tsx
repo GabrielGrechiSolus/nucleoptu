@@ -29,7 +29,7 @@ async function comentaNoBm(cardId: number, chamado: string, texto: string): Prom
   if (falha) throw new Error(falha.erro ?? 'O Businessmap recusou o comentário.');
 }
 
-export default function ObservacoesChamado({ contexto }: { contexto: Chamado }) {
+export default function ObservacoesChamado({ contexto }: { contexto: Pick<Chamado, 'numero'> }) {
   const pessoa = usePessoa();
   const chamado = digitos(contexto.numero);
   const [lista, setLista] = useState<Observacao[]>([]);
@@ -106,6 +106,10 @@ export default function ObservacoesChamado({ contexto }: { contexto: Chamado }) 
         Nova observação
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={LIMITE_TEXTO} rows={3} className="rel-input" placeholder="Ex.: aplicar a correção no cliente antes da próxima revision" />
       </label>
+
+      <div>
+        <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => setTexto((t) => (t.trim() ? t : 'O que analisei:\n\nO que falta:\n'))}>Usar modelo: o que analisei / o que falta</button>
+      </div>
 
       <div className="grid gap-3 md:grid-cols-3">
         <SeletorMultiplo rotulo="Pessoas" placeholder="Buscar pessoa" opcoes={pessoas} escolhidos={mencoes.pessoas.map((p) => pessoas.find((x) => x.uid === p.uid) ?? { ...p, gitUser: '' })} chaveDe={(p) => p.uid} textoDe={(p) => p.nome} onMuda={(itens) => setMencoes((m) => ({ ...m, pessoas: itens.map(({ uid, nome, email }) => ({ uid, nome, email })) }))} />
