@@ -1,77 +1,44 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, History, Save, Video } from 'lucide-react';
-import { dataBrDoDia, lerRegistros, salvaRegistro, LIMITE_ATA, urlSegura, type RegistroReuniao } from './reunioes';
+import { useEffect, useState } from 'react';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { ExternalLink, FolderOpen, History, MessageCircle } from 'lucide-react';
+import { db } from '../../firebase';
+import { nomeDe, type Pessoa } from './comum';
+import { dataBrDoDia, entradaDoHistorico, type EntradaHistorico } from './reunioes';
 
-interface Props {
-  usuario: string;
-  atualiza: number;
-}
-
-function Registro({ r, usuario, aoSalvar }: { r: RegistroReuniao; usuario: string; aoSalvar: () => void }) {
-  const [gravacao, setGravacao] = useState(r.gravacao);
-  const [ata, setAta] = useState(r.ata);
-  const [estado, setEstado] = useState('');
-  const mudou = gravacao.trim() !== r.gravacao || ata !== r.ata;
-  const invalido = gravacao.trim() !== '' && !urlSegura(gravacao);
-
-  const salvar = async () => {
-    setEstado('Salvando...');
-    try {
-      await salvaRegistro(r.id, { gravacao, ata }, usuario);
-      setEstado('Salvo.');
-      aoSalvar();
-    } catch {
-      setEstado('Não foi possível salvar.');
-    }
-  };
-
-  return (
-    <article className="space-y-2 rounded-lg border border-[var(--rel-line)] p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>{r.nome}</strong>
-        <span className="rel-desc">{dataBrDoDia(r.dia)}{r.inicio ? ` · ${r.inicio}${r.fim ? ` às ${r.fim}` : ''}` : ''}</span>
-      </div>
-      <p className="rel-desc">Participantes ({r.participantes.length}): {r.participantes.map((p) => p.nome).join(', ') || '—'}</p>
-      <div className="flex flex-wrap gap-2">
-        {r.link && <a className="rel-btn rel-btn-outline rel-btn-sm" href={r.link} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Link da reunião</a>}
-        {r.gravacao && <a className="rel-btn rel-btn-primary rel-btn-sm" href={r.gravacao} target="_blank" rel="noreferrer"><Video size={13} /> Ver gravação</a>}
-      </div>
-      <label className="rel-field rel-label">Link da gravação
-        <input className="rel-input" value={gravacao} onChange={(e) => setGravacao(e.target.value)} placeholder="https://..." />
-      </label>
-      {invalido && <p className="rel-notice rel-notice-error">Use um link começando com https://</p>}
-      <label className="rel-field rel-label">Ata / decisões
-        <textarea className="rel-input" rows={3} maxLength={LIMITE_ATA} value={ata} onChange={(e) => setAta(e.target.value)} placeholder="O que foi decidido e quem ficou com cada ação" />
-      </label>
-      <div className="flex items-center gap-2">
-        <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" disabled={!mudou || invalido} onClick={() => void salvar()}><Save size={13} /> Salvar registro</button>
-        {estado && <span className="rel-desc" role="status">{estado}</span>}
-      </div>
-    </article>
-  );
-}
-
-export default function HistoricoReunioes({ usuario, atualiza }: Props) {
-  const [registros, setRegistros] = useState<RegistroReuniao[] | null>(null);
+export default function HistoricoReunioes({ pessoas }: { pessoas: Pessoa[] }) {
+  const [entradas, setEntradas] = useState<EntradaHistorico[] | null>(null);
   const [erro, setErro] = useState('');
-  const [versao, setVersao] = useState(0);
-
-  const recarrega = useCallback(() => setVersao((v) => v + 1), []);
 
   useEffect(() => {
-    let cancelado = false;
-    lerRegistros().then((r) => { if (!cancelado) setRegistros(r); }).catch(() => { if (!cancelado) setErro('Não foi possível carregar o histórico de reuniões.'); });
-    return () => { cancelado = true; };
-  }, [atualiza, versao]);
+    return onSnapshot(query(collection(db, 'office_meetings'), orderBy('criadaEm', 'desc'), limit(40)), (snap) => {
+      setEntradas(snap.docs.map((d) => entradaDoHistorico(d.id, d.data() as Record<string, unknown>)).filter((e): e is EntradaHistorico => !!e));
+    }, () => setErro('Não foi possível carregar o histórico de reuniões.'));
+  }, []);
+
+  const nomes = (uids: string[]) => uids.map((u) => { const p = pessoas.find((x) => x.uid === u); return p ? nomeDe(p) : ''; }).filter(Boolean);
 
   return (
     <div className="space-y-3">
       {erro && <p className="rel-notice rel-notice-error">{erro}</p>}
-      {registros === null && !erro && <p className="rel-desc">Carregando...</p>}
-      {registros?.length === 0 && <p className="rel-desc"><History size={14} className="inline" /> Ainda não há reuniões registradas. O registro nasce quando alguém entra na sala.</p>}
-      {registros?.map((r) => <Registro key={`${r.id}-${r.gravacao}-${r.ata.length}`} r={r} usuario={usuario} aoSalvar={recarrega} />)}
+      {entradas === null && !erro && <p className="rel-desc">Carregando...</p>}
+      {entradas?.length === 0 && <p className="rel-desc"><History size={14} className="inline" /> Nenhuma reunião iniciada ainda.</p>}
+      {entradas?.map((e) => (
+        <article key={e.id} className="space-y-2 rounded-lg border border-[var(--rel-line)] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong>{e.nome} <span className={`rel-tag ${e.status === 'aberta' ? 'rel-tag-ok' : 'rel-tag-info'}`}>{e.status === 'aberta' ? 'Em andamento' : 'Encerrada'}</span></strong>
+            <span className="rel-desc">{dataBrDoDia(e.dia)}{e.inicio ? ` · ${e.inicio}${e.fim ? ` às ${e.fim}` : ''}` : ''}</span>
+          </div>
+          <p className="rel-desc">Participantes ({e.membros.length}): {nomes(e.membros).join(', ') || '—'}</p>
+          {e.ata && <p className="whitespace-pre-wrap text-sm">{e.ata}</p>}
+          <div className="flex flex-wrap gap-2">
+            <a className="rel-btn rel-btn-primary rel-btn-sm" href={`/chat?sala=${encodeURIComponent(e.id)}`}><MessageCircle size={13} /> Abrir sala e registro</a>
+            {e.link && <a className="rel-btn rel-btn-outline rel-btn-sm" href={e.link} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Link da reunião</a>}
+            {e.gravacoes && <a className="rel-btn rel-btn-outline rel-btn-sm" href={e.gravacoes} target="_blank" rel="noreferrer"><FolderOpen size={13} /> Gravações</a>}
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

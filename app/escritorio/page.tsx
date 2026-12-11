@@ -18,7 +18,7 @@ import { podeVerRelatus } from '../chamados/relatusAcesso';
 import SalasReuniao, { type SalaAberta } from './SalasReuniao';
 import { STATUS, ativo, nomeDe, rotuloDe, type Pessoa, type Status } from './comum';
 import HistoricoReunioes from './HistoricoReunioes';
-import { registraParticipacao } from './reunioes';
+import { salaDaReuniao } from './planta';
 import { MESAS_PADRAO, lePlanta, mudaCadeiras, removeMesa, type Lado, type Planta, type ReuniaoProgramada } from './planta';
 
 type Fonte = { tipo: string; id: string; titulo: string; url: string };
@@ -41,7 +41,7 @@ function EscritorioPage() {
   const [erroUsuarios, setErroUsuarios] = useState('');
   const [reunindo, setReunindo] = useState(false);
   const [convitesCafe, setConvitesCafe] = useState<ConviteCafe[]>([]);
-  const [versaoHistorico, setVersaoHistorico] = useState(0);
+  const [finalizadas, setFinalizadas] = useState<Record<string, string>>({});
   const [salas, setSalas] = useState<SalaAberta[]>([]);
   const [planta, setPlanta] = useState<Planta>({ mesas: MESAS_PADRAO, removidos: [], reunioes: [], nucleos: {} });
   const [configurando, setConfigurando] = useState(false);
@@ -73,13 +73,14 @@ function EscritorioPage() {
     const atualizaConvites = () => setConvitesCafe([...new Map([...enviados, ...recebidos].map((c) => [c.id, c])).values()]);
     const c1 = onSnapshot(query(collection(db, 'office_coffee_invites'), where('anfitriaoUid', '==', user.uid)), (s) => { enviados = s.docs.map((d) => ({ id: d.id, ...d.data() } as ConviteCafe)); atualizaConvites(); }, (e) => setErro('Convites para café indisponíveis: ' + e.code));
     const c2 = onSnapshot(query(collection(db, 'office_coffee_invites'), where('convidados', 'array-contains', user.uid)), (s) => { recebidos = s.docs.map((d) => ({ id: d.id, ...d.data() } as ConviteCafe)); atualizaConvites(); }, (e) => setErro('Convites para café indisponíveis: ' + e.code));
+    const fim = onSnapshot(query(collection(db, 'office_meetings'), where('status', 'in', ['encerrada', 'excluida'])), (s) => setFinalizadas(Object.fromEntries(s.docs.map((d) => [d.id, String(d.data().status)]))), () => undefined);
     const r = onSnapshot(query(collection(db, 'office_meetings'), where('status', '==', 'aberta')), (s) => setSalas(s.docs.map((d) => ({ id: d.id, membros: [], ...d.data() } as SalaAberta)).sort((a, b) => (b.criadaEm?.toDate?.().getTime() ?? 0) - (a.criadaEm?.toDate?.().getTime() ?? 0))), (e) => setErro('Salas de reunião indisponíveis: ' + e.code));
     const layout = onSnapshot(doc(db, 'office_layout', 'planta'), (s) => setPlanta(lePlanta((s as unknown as { data: () => Record<string, unknown> | undefined }).data())), (e) => setErro('Não foi possível carregar a configuração do escritório (' + e.code + ').'));
     void carregarFontesChat().then(setFontes);
     let salvo: Status = 'online';
     try { salvo = (localStorage.getItem('nucleoptu.presenca.' + user.uid) as Status) || 'online'; } catch {}
     if (STATUS.some((s) => s.value === salvo)) setStatus(salvo);
-    return () => { cancelado = true; p(); mudancasMesa(); c1(); c2(); r(); layout(); };
+    return () => { cancelado = true; p(); mudancasMesa(); c1(); c2(); r(); fim(); layout(); };
   }, [user]);
 
   const todas = useMemo(() => {
@@ -144,13 +145,12 @@ function EscritorioPage() {
   const entrarSala = async (salaId: string, nome: string) => {
     if (!user) return;
     const programada = planta.reunioes.find((r) => salaId.startsWith(`reuniao-${r.id}-`));
-    void registraParticipacao({ uid: user.uid, nome: meuNome }, { salaId, nome: programada?.nome || nome, inicio: programada?.inicio, fim: programada?.fim, link: programada?.link, gravacao: programada?.gravacoes }).then(() => setVersaoHistorico((v) => v + 1)).catch(() => undefined);
     const ref = doc(db, 'office_meetings', salaId);
     try {
       try { await updateDoc(ref, { membros: arrayUnion(user.uid) }); }
       catch (e) {
         if (codigo(e) !== 'not-found') throw e;
-        await setDoc(ref, { anfitriaoUid: user.uid, anfitriaoNome: meuNome, nome: nome || `Reunião de ${meuNome}`, ...(programada?.link ? { link: programada.link } : {}), ...(programada?.gravacoes ? { gravacoes: programada.gravacoes } : {}), membros: [user.uid], status: 'aberta', criadaEm: serverTimestamp() });
+        await setDoc(ref, { dia: salaId.match(/(\d{4}-\d{2}-\d{2})$/)?.[1] ?? new Date().toLocaleDateString('en-CA'), inicio: programada?.inicio ?? '', fim: programada?.fim ?? '', anfitriaoUid: user.uid, anfitriaoNome: meuNome, nome: nome || `Reunião de ${meuNome}`, ...(programada?.link ? { link: programada.link } : {}), ...(programada?.gravacoes ? { gravacoes: programada.gravacoes } : {}), membros: [user.uid], status: 'aberta', criadaEm: serverTimestamp() });
       }
       router.push(`/chat?sala=${encodeURIComponent(salaId)}`);
     } catch (e) { setErro('Não foi possível entrar na reunião (' + codigo(e) + ').'); }
@@ -206,7 +206,7 @@ function EscritorioPage() {
 
       <LousaEquipe />
 
-      <QuadrosEscritorio pessoas={equipe} programadas={planta.reunioes} abertas={salas} podeFila={podeVerRelatus(user?.email)} onEntrar={(id, nome) => void entrarSala(id, nome)} />
+      <QuadrosEscritorio pessoas={equipe} programadas={planta.reunioes.filter((r) => !finalizadas[salaDaReuniao(r, new Date())])} abertas={salas} podeFila={podeVerRelatus(user?.email)} onEntrar={(id, nome) => void entrarSala(id, nome)} />
 
       <section className="rel-box border border-[var(--rel-line)]">
         <div className="rel-section-head">
@@ -239,7 +239,7 @@ function EscritorioPage() {
       <div className="grid gap-5 xl:grid-cols-2">
         <section className="rel-box border border-[var(--rel-line)]">
           <div className="rel-section-head"><div><h2 className="flex items-center gap-2 font-semibold"><CalendarClock size={18} /> Salas de reunião</h2><p className="rel-desc">As salas abrem sozinhas nos dias e horários programados.</p></div></div>
-          <SalasReuniao programadas={planta.reunioes} abertas={salas} pessoas={equipe} meuUid={user?.uid} configurando={configurando} salvando={salvandoPlanta} onEntrar={(id, nome) => void entrarSala(id, nome)} onSalvar={(reunioes: ReuniaoProgramada[]) => void salvarPlanta({ reunioes })} />
+          <SalasReuniao programadas={planta.reunioes} finalizadas={finalizadas} abertas={salas} pessoas={equipe} meuUid={user?.uid} configurando={configurando} salvando={salvandoPlanta} onEntrar={(id, nome) => void entrarSala(id, nome)} onSalvar={(reunioes: ReuniaoProgramada[]) => void salvarPlanta({ reunioes })} />
         </section>
         <section className="rel-box border border-[var(--rel-line)]">
           <div className="rel-section-head"><div><h2 className="flex items-center gap-2 font-semibold"><Coffee size={18} /> Copa</h2><p className="rel-desc">Ao ir para a copa, seu chamado fica em standby; ao abrir um chamado, você volta sozinho.</p></div><button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => void atualizar(status === 'pausa' ? 'online' : 'pausa')}><Coffee size={15} />{status === 'pausa' ? 'Voltar à mesa' : 'Ir para a copa'}</button></div>
@@ -259,7 +259,7 @@ function EscritorioPage() {
 
       <section className="rel-box border border-[var(--rel-line)]">
         <div className="rel-section-head"><div><h2 className="flex items-center gap-2 font-semibold"><History size={18} /> Histórico de reuniões</h2><p className="rel-desc">Quem participou, link da gravação e ata de cada reunião. Qualquer pessoa pode completar o registro.</p></div></div>
-        <div className="mt-3"><HistoricoReunioes usuario={meuNome} atualiza={versaoHistorico} /></div>
+        <div className="mt-3"><HistoricoReunioes pessoas={equipe} /></div>
       </section>
 
       <section className="rel-box border border-[var(--rel-line)]">

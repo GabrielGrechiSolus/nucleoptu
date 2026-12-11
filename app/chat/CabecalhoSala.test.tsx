@@ -10,10 +10,10 @@ jest.mock('firebase/firestore', () => ({ addDoc: jest.fn(), collection: jest.fn(
 
 const instantaneo = (dados?: Record<string, unknown>) => ({ exists: () => !!dados, data: () => dados });
 
-const monta = (sala: Record<string, unknown> | undefined, planta: Record<string, unknown> = {}) => {
+const monta = (sala: Record<string, unknown> | undefined, planta: Record<string, unknown> = {}, salaId = 'reuniao-17-2026-12-07') => {
   (onSnapshot as jest.Mock).mockImplementation((ref: { c: string }, ok: (s: unknown) => void) => { ok(instantaneo(ref.c === 'office_meetings' ? sala : planta)); return () => undefined; });
   const aoMudar = jest.fn();
-  render(<CabecalhoSala salaId="reuniao-17-2026-12-07" uid="u1" nomeUsuario="Ana" aoMudarEncerrada={aoMudar} />);
+  render(<CabecalhoSala salaId={salaId} uid="u1" nomeUsuario="Ana" aoMudarEncerrada={aoMudar} />);
   return aoMudar;
 };
 
@@ -47,6 +47,28 @@ describe('cabecalho da sala de reuniao', () => {
     monta({ anfitriaoUid: 'u1', status: 'aberta', nome: 'Retro' });
     fireEvent.click(screen.getByRole('button', { name: /Excluir reunião/ }));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/escritorio'));
-    expect(deleteDoc).toHaveBeenCalledTimes(3);
+    expect(deleteDoc).toHaveBeenCalledTimes(2);
+    expect((updateDoc as jest.Mock).mock.calls[0][1]).toMatchObject({ status: 'excluida' });
+  });
+
+  it('sala avulsa excluida some de vez', async () => {
+    (getDocs as jest.Mock).mockResolvedValue({ docs: [{ ref: 'm1' }] });
+    monta({ anfitriaoUid: 'u1', status: 'aberta' }, {}, 'abc');
+    fireEvent.click(screen.getByRole('button', { name: /Excluir reunião/ }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/escritorio'));
+    expect(deleteDoc).toHaveBeenCalledTimes(2);
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('guarda link, gravacao e ata no proprio registro da reuniao', async () => {
+    monta({ anfitriaoUid: 'u2', status: 'aberta', nome: 'Retro' });
+    fireEvent.click(screen.getByRole('button', { name: 'Registro da reunião' }));
+    fireEvent.change(screen.getByLabelText('Link das gravações'), { target: { value: 'http://inseguro' } });
+    expect(screen.getByText(/precisam começar com https/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Link das gravações'), { target: { value: 'https://drive.exemplo.com/r' } });
+    fireEvent.change(screen.getByLabelText('Ata / decisões'), { target: { value: 'Decidido A' } });
+    fireEvent.click(screen.getByRole('button', { name: /Salvar registro/ }));
+    await waitFor(() => expect(updateDoc).toHaveBeenCalled());
+    expect((updateDoc as jest.Mock).mock.calls[0][1]).toMatchObject({ gravacoes: 'https://drive.exemplo.com/r', ata: 'Decidido A', atualizadoPor: 'Ana' });
   });
 });

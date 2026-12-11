@@ -15,6 +15,7 @@ interface Props {
   meuUid?: string;
   configurando: boolean;
   salvando: boolean;
+  finalizadas?: Record<string, string>;
   onEntrar: (salaId: string, nome: string) => void;
   onSalvar: (reunioes: ReuniaoProgramada[]) => void;
 }
@@ -33,7 +34,7 @@ function Mesa({ membros }: { membros: Pessoa[] }) {
   );
 }
 
-export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, configurando, salvando, onEntrar, onSalvar }: Props) {
+export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, configurando, salvando, finalizadas = {}, onEntrar, onSalvar }: Props) {
   const [agora, setAgora] = useState(() => new Date());
   const [nova, setNova] = useState(VAZIA);
 
@@ -62,8 +63,9 @@ export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, co
     <div className="space-y-3">
       <div className="reuniao-salas">
         {programadas.map((r) => {
-          const ativa = emAndamento(r, agora);
           const sala = salaDaReuniao(r, agora);
+          const fim = finalizadas[sala];
+          const ativa = emAndamento(r, agora) && !fim;
           const membros = ativa ? membrosDe(sala) : [];
           const proxima = proximaOcorrencia(r, agora);
           return (
@@ -84,6 +86,7 @@ export default function SalasReuniao({ programadas, abertas, pessoas, meuUid, co
                   <input className="rel-input" aria-label={`Link das gravações ${r.nome}`} defaultValue={r.gravacoes} placeholder="Link da pasta de gravações (https://...)" onBlur={(e) => { if (e.target.value.trim() !== r.gravacoes) atualiza(r.id, 'gravacoes', e.target.value); }} />
                 </div>
               )}
+              {fim === 'encerrada' && emAndamento(r, agora) && <a className="rel-btn rel-btn-outline rel-btn-sm" href={`/chat?sala=${encodeURIComponent(sala)}`}>Encerrada · ver sala</a>}
               {ativa && <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => onEntrar(sala, r.nome)}><MessageCircle size={15} />{membros.some((p) => p.uid === meuUid) ? 'Voltar à sala' : 'Entrar'}</button>}
               {configurando && <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" disabled={salvando} onClick={() => onSalvar(programadas.filter((x) => x.id !== r.id))} aria-label={`Remover a reunião ${r.nome}`}><Trash2 size={14} /></button>}
             </article>

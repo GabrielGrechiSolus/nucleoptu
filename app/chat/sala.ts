@@ -5,6 +5,7 @@ export interface SalaResolvida {
   nome: string;
   link: string;
   gravacoes: string;
+  ata: string;
   encerrada: boolean;
   anfitriaoUid: string;
   anfitriaoNome: string;
@@ -26,6 +27,7 @@ export function resolveSala(salaId: string, dados: Record<string, unknown> | und
     nome: texto(dados?.nome) || programada?.nome || (anfitriaoNome ? `Reunião de ${anfitriaoNome}` : 'Reunião'),
     link: urlSegura(dados?.link) || programada?.link || '',
     gravacoes: urlSegura(dados?.gravacoes) || programada?.gravacoes || '',
+    ata: texto(dados?.ata),
     encerrada: dados?.status === 'encerrada',
     anfitriaoUid: texto(dados?.anfitriaoUid),
     anfitriaoNome,
