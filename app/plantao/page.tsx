@@ -7,7 +7,6 @@ import { useAuth } from '../AuthContext';
 import { podeVerRelatus } from '../chamados/relatusAcesso';
 import withAuth from '../components/withAuth';
 import Plantao from './Plantao';
-import BaseDoPlantao from './BaseDoPlantao';
 
 function PlantaoPage() {
   const router = useRouter();
@@ -27,7 +26,6 @@ function PlantaoPage() {
         <p className="rel-desc">Escala lida do Cronograma do Relatus e agenda de atualizações da equipe.</p>
       </header>
       <Plantao uid={user.uid} hoje={new Date().toLocaleDateString('sv-SE')} />
-      <BaseDoPlantao uid={user.uid} />
     </div>
   );
 }
