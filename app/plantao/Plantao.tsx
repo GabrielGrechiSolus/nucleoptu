@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, PhoneCall, RefreshCw } from 'lucide-react';
-import { criaAtualizacao, lerEscala, mudaSituacao, observaAgenda, type Escala } from './dados';
+import { CalendarClock, PhoneCall, RefreshCw, Trash2 } from 'lucide-react';
+import { criaAtualizacao, excluiAtualizacao, lerEscala, mudaSituacao, observaAgenda, type Escala } from './dados';
 import { SITUACOES, TIPOS, agoraEProximo, conflitosDaAgenda, semanasPorPessoa, validaAtualizacao, type Atualizacao } from './modelo';
 
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
@@ -46,6 +46,16 @@ export default function Plantao({ uid, hoje }: { uid: string; hoje: string }) {
       setErro('Não foi possível gravar a atualização.');
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const excluir = async (a: Atualizacao) => {
+    if (!window.confirm(`Excluir a atualização de ${a.cliente} em ${momento(a.inicio)}?`)) return;
+    setErro('');
+    try {
+      await excluiAtualizacao(a.id);
+    } catch {
+      setErro('Não foi possível excluir a atualização.');
     }
   };
 
@@ -104,9 +114,12 @@ export default function Plantao({ uid, hoje }: { uid: string; hoje: string }) {
             <li key={a.id} className="rel-box-flat space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{a.cliente} · {TIPOS[a.tipo] ?? a.tipo}{a.revisaoDestino ? ` · ${a.revisaoOrigem || '?'} → ${a.revisaoDestino}` : ''}</strong>
+                <div className="flex items-center gap-2">
                 <select className="rel-input" aria-label={`Situação de ${a.cliente}`} value={a.status} onChange={(e) => void mudaSituacao(a.id, e.target.value as Atualizacao['status'], uid).catch(() => setErro('Não foi possível mudar a situação.'))}>
                   {Object.entries(SITUACOES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select>
+                <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" aria-label={`Excluir atualização de ${a.cliente}`} onClick={() => void excluir(a)}><Trash2 size={14} /> Excluir</button>
+                </div>
               </div>
               <div className="rel-desc">{momento(a.inicio)} até {momento(a.fim)} · {a.responsavel}{a.chamado ? ` · chamado ${a.chamado}` : ''}</div>
               {a.observacao && <p className="rel-value whitespace-pre-wrap">{a.observacao}</p>}

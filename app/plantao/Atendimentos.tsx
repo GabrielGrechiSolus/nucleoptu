@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ClipboardCopy, Download, FileText, Headset } from 'lucide-react';
+import { ClipboardCopy, Download, FileText, Headset, Trash2 } from 'lucide-react';
 import { lerChamados } from '../chamados/chamadosDados';
 import SeletorMultiplo from '../chamados/observacoes/SeletorMultiplo';
 import type { Chamado } from '../chamados/parse';
-import { gravaAtendimento, lerEscala, observaAgenda, observaAtendimentos } from './dados';
+import { excluiAtendimento, gravaAtendimento, lerEscala, observaAgenda, observaAtendimentos } from './dados';
 import type { Atualizacao } from './modelo';
 import { leDocumentos, montaRelatorio, novoChamado, novoPr, periodoPadrao, textoDosDocumentos, validaAtendimento, type Atendimento } from './relatorio';
 
@@ -75,6 +75,20 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
     setEditando(a.id);
   };
 
+  const excluir = async (a: Atendimento) => {
+    if (!window.confirm(`Excluir o atendimento de ${a.cliente} em ${dia(a.data)}?`)) return;
+    setErro('');
+    try {
+      await excluiAtendimento(a.id);
+      if (editando === a.id) {
+        setEditando('');
+        setRascunho(vazio(hoje));
+      }
+    } catch {
+      setErro('Não foi possível excluir o atendimento.');
+    }
+  };
+
   const copiar = async () => {
     try {
       if (typeof ClipboardItem !== 'undefined') {
@@ -140,7 +154,10 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
                 <div className="rel-desc">{a.analista} · {a.agendada ? 'agendado' : 'não agendado'}{a.chamados.length ? ` · chamados ${a.chamados.join(', ')}` : ''}{a.prs.length ? ` · ${a.prs.join(', ')}` : ''}</div>
                 <p className="rel-value">{a.motivo}</p>
               </div>
-              <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => editar(a)}>Editar</button>
+              <div className="flex gap-1">
+                <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => editar(a)}>Editar</button>
+                <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" aria-label={`Excluir atendimento de ${a.cliente}`} onClick={() => void excluir(a)}><Trash2 size={14} /> Excluir</button>
+              </div>
             </li>
           ))}
           {!lista.length && <li className="rel-desc">Nenhum atendimento registrado.</li>}

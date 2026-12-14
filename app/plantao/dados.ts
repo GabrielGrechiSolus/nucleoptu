@@ -1,4 +1,4 @@
-import { addDoc, collection, doc, getDoc, onSnapshot, orderBy, query, setDoc, updateDoc, limit } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, setDoc, updateDoc, limit } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { consultaRelatus } from '../chamados/relatusApi';
 import type { Atualizacao, Plantao } from './modelo';
@@ -73,4 +73,12 @@ export function observaAtendimentos(recebe: (lista: Atendimento[]) => void, falh
 export async function gravaAtendimento(id: string, dados: Omit<Atendimento, 'id'>): Promise<void> {
   if (id) await updateDoc(doc(db, ATENDIMENTOS, id), { ...dados, atualizadoEm: new Date().toISOString() });
   else await addDoc(collection(db, ATENDIMENTOS), { ...dados, criadoEm: new Date().toISOString() });
+}
+
+export async function excluiAtualizacao(id: string): Promise<void> {
+  await deleteDoc(doc(db, COLECAO, id));
+}
+
+export async function excluiAtendimento(id: string): Promise<void> {
+  await deleteDoc(doc(db, ATENDIMENTOS, id));
 }

@@ -3,15 +3,18 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Atendimentos from './Atendimentos';
 
 const mockGrava = jest.fn().mockResolvedValue(undefined);
+const mockExclui = jest.fn().mockResolvedValue(undefined);
+let mockLista: unknown[] = [];
 jest.mock('../chamados/chamadosDados', () => ({ lerChamados: jest.fn().mockResolvedValue([]) }));
 jest.mock('./dados', () => ({
   lerEscala: jest.fn().mockResolvedValue({ plantoes: [], atualizadaEm: '', aviso: '' }),
-  observaAtendimentos: (recebe: (l: unknown[]) => void) => { recebe([]); return () => undefined; },
+  observaAtendimentos: (recebe: (l: unknown[]) => void) => { recebe(mockLista); return () => undefined; },
   observaAgenda: (recebe: (l: unknown[]) => void) => {
     recebe([{ id: 'x', cliente: 'Cliente A', tipo: 'banco', revisaoOrigem: '40126', revisaoDestino: '40127', inicio: '2026-12-15T00:30', fim: '2026-12-15T02:00', responsavel: 'Ana', chamado: '123456', status: 'agendada', observacao: '' }]);
     return () => undefined;
   },
   gravaAtendimento: (...a: unknown[]) => mockGrava(...a),
+  excluiAtendimento: (...a: unknown[]) => mockExclui(...a),
 }));
 
 describe('atendimentos na tela', () => {
@@ -26,5 +29,17 @@ describe('atendimentos na tela', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Registrar atendimento' }));
 
     await waitFor(() => expect(mockGrava).toHaveBeenCalledWith('', expect.objectContaining({ uid: 'u1', cliente: 'Cliente A', tipo: 'update', agendada: true, atualizacaoId: 'x', chamados: ['123456'], prs: ['banco#10'] })));
+  });
+
+  it('só exclui depois de confirmar', async () => {
+    mockLista = [{ id: 'z', uid: 'u1', analista: 'Ana Silva', tipo: 'acionamento', data: '2026-12-15', cliente: 'Cliente Z', motivo: 'Erro', solucao: 'Ajuste', revisaoOrigem: '', revisaoDestino: '', agendada: false, chamados: [], prs: [], documentos: [], pendencia: '', atualizacaoId: '' }];
+    const confirma = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<Atendimentos uid="u1" analista="Ana Silva" hoje="2026-12-15" />);
+    const botao = screen.getByRole('button', { name: 'Excluir atendimento de Cliente Z' });
+    fireEvent.click(botao);
+    expect(mockExclui).not.toHaveBeenCalled();
+    fireEvent.click(botao);
+    await waitFor(() => expect(mockExclui).toHaveBeenCalledWith('z'));
+    confirma.mockRestore();
   });
 });
