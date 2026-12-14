@@ -2,6 +2,7 @@ import { addDoc, collection, doc, getDoc, onSnapshot, orderBy, query, setDoc, up
 import { db } from '../../firebase';
 import { consultaRelatus } from '../chamados/relatusApi';
 import type { Atualizacao, Plantao } from './modelo';
+import type { Atendimento } from './relatorio';
 
 const VALIDADE_MS = 6 * 3_600_000;
 
@@ -54,4 +55,22 @@ export async function criaAtualizacao(dados: Omit<Atualizacao, 'id'>, uid: strin
 
 export async function mudaSituacao(id: string, status: Atualizacao['status'], uid: string): Promise<void> {
   await updateDoc(doc(db, COLECAO, id), { status, situacaoPor: uid, situacaoEm: new Date().toISOString() });
+}
+
+const ATENDIMENTOS = 'plantao_atendimentos';
+
+export function observaAtendimentos(recebe: (lista: Atendimento[]) => void, falha: () => void): () => void {
+  return onSnapshot(
+    query(collection(db, ATENDIMENTOS), orderBy('data', 'desc'), limit(200)),
+    (snap) => {
+      const docs = (snap as unknown as { docs: { id: string; data: () => Omit<Atendimento, 'id'> }[] }).docs;
+      recebe(docs.map((d) => ({ ...d.data(), id: d.id })));
+    },
+    falha,
+  );
+}
+
+export async function gravaAtendimento(id: string, dados: Omit<Atendimento, 'id'>): Promise<void> {
+  if (id) await updateDoc(doc(db, ATENDIMENTOS, id), { ...dados, atualizadoEm: new Date().toISOString() });
+  else await addDoc(collection(db, ATENDIMENTOS), { ...dados, criadoEm: new Date().toISOString() });
 }

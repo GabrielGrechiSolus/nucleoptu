@@ -74,7 +74,7 @@ export function validaAtualizacao(a: Omit<Atualizacao, 'id'>): string {
 
 const aberta = (a: Atualizacao) => a.status === 'agendada' || a.status === 'andamento';
 
-const mesmaPessoa = (a: string, b: string) => {
+export const mesmaPessoa = (a: string, b: string) => {
   const [x, y] = [normaliza(a), normaliza(b)];
   return x === y || y.startsWith(`${x} `) || x.startsWith(`${y} `);
 };
