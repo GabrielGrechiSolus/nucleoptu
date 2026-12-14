@@ -18,6 +18,7 @@ import { podeVerRelatus } from '../chamados/relatusAcesso';
 import SalasReuniao, { type SalaAberta } from './SalasReuniao';
 import { STATUS, ativo, nomeDe, rotuloDe, type Pessoa, type Status } from './comum';
 import HistoricoReunioes from './HistoricoReunioes';
+import PlantonistaAgora from '../plantao/PlantonistaAgora';
 import { salaDaReuniao } from './planta';
 import { adicionaNucleo, removeNucleo } from './nucleos';
 import { MESAS_PADRAO, lePlanta, mudaCadeiras, removeMesa, type Lado, type Planta, type ReuniaoProgramada } from './planta';
@@ -204,6 +205,8 @@ function EscritorioPage() {
         </div>
       </header>
       {erro && <div className="rel-notice rel-notice-error">{erro}</div>}
+
+      <PlantonistaAgora />
 
       <LousaEquipe />
 

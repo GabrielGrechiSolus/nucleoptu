@@ -4,6 +4,7 @@ import withAuth from '../components/withAuth';
 import RevisionDashboard from './RevisionDashboard';
 import AvisosConvites from './AvisosConvites';
 import MeusChamados from './MeusChamados';
+import PlantonistaAgora from '../plantao/PlantonistaAgora';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../AuthContext';
@@ -689,6 +690,7 @@ const HomePage = () => {
         </motion.div>
 
         <AvisosConvites />
+        <PlantonistaAgora />
         <MeusChamados />
 
         {favoritos.length > 0 && <section className="mb-8 rounded-2xl border border-[var(--rel-line)] bg-[var(--rel-surface)] p-5">

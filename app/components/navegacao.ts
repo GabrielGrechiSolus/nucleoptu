@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { NivelRelatorios } from '../relatorios/acesso';
-import { AlarmClock, BarChart3, Bell, Repeat, Target, UserRound, CalendarDays, FolderSearch, Home, LifeBuoy, Link as LinkIcon, ListChecks, MessageCircle, Network, ShieldCheck, Ticket, User, UserCog, Users, Building2 } from 'lucide-react';
+import { AlarmClock, BarChart3, Bell, Repeat, Target, UserRound, CalendarDays, FolderSearch, Home, LifeBuoy, Link as LinkIcon, ListChecks, MessageCircle, Network, ShieldCheck, PhoneCall, Ticket, User, UserCog, Users, Building2 } from 'lucide-react';
 
 export interface ItemMenu {
   tipo: 'item';
@@ -27,6 +27,7 @@ const grupo = (id: string, label: string, icon: React.ElementType, inicialAberto
 export interface OpcoesMenu {
   admin: boolean;
   processos: boolean;
+  plantao?: boolean;
   cronograma?: boolean;
   relatorios?: NivelRelatorios;
 }
@@ -42,12 +43,13 @@ const menuRelatorios = (nivel: NivelRelatorios | undefined): NoMenu[] =>
         ]),
       ];
 
-export function montaMenu({ admin, processos, cronograma, relatorios }: OpcoesMenu): NoMenu[] {
+export function montaMenu({ admin, processos, plantao, cronograma, relatorios }: OpcoesMenu): NoMenu[] {
   return [
     item('/home', 'Início', Home, 'text-sky-400'),
     item('/notice-board', 'Mural', Bell, 'text-rose-400'),
     item('/chat', 'Chat da equipe', MessageCircle, 'text-sky-400'),
     item('/escritorio', 'Escritório virtual', Building2, 'text-teal-400'),
+    ...(plantao ? [item('/plantao', 'Plantão', PhoneCall, 'text-amber-400')] : []),
     ...(cronograma ? [item('/cronograma', 'Cronograma', CalendarDays, 'text-violet-400')] : []),
     grupo('chamados', 'Chamados', Ticket, true, [
       item('/chamados', 'Chamados', FolderSearch, 'text-teal-400'),
