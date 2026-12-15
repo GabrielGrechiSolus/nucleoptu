@@ -25,6 +25,21 @@ export interface Atendimento {
   atualizacaoId: string;
 }
 
+export type Bloco = { tipo: 'titulo' | 'paragrafo'; texto: string } | { tipo: 'lista'; itens: string[] };
+
+export function blocosDeTexto(texto: string): Bloco[] {
+  const linhas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
+  const item = (l = '') => /^[•\-*]\s+/.test(l);
+  return linhas.reduce<Bloco[]>((blocos, linha, i) => {
+    if (!item(linha)) return [...blocos, { tipo: item(linhas[i + 1]) && linha.length <= 90 && !linha.endsWith('.') ? 'titulo' : 'paragrafo', texto: linha }];
+    const valor = linha.replace(/^[•\-*]\s+/, '');
+    const ultimo = blocos[blocos.length - 1];
+    if (ultimo?.tipo === 'lista') ultimo.itens.push(valor);
+    else blocos.push({ tipo: 'lista', itens: [valor] });
+    return blocos;
+  }, []);
+}
+
 export function validaAtendimento(a: Omit<Atendimento, 'id'>): string {
   if (!a.data) return 'Informe a data.';
   if (!a.cliente.trim()) return 'Informe o cliente.';
@@ -66,7 +81,7 @@ export function periodoPadrao(escala: Plantao[], analista: string, hoje: string)
 }
 
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
-const linkDoPr = (pr: string) => `https://github.com/solussaude/${pr.replace('#', '/pull/')}`;
+export const linkDoPr = (pr: string) => `https://github.com/solussaude/${pr.replace('#', '/pull/')}`;
 
 function campos(a: Atendimento): [string, string][] {
   const revisao: [string, string] =
@@ -131,5 +146,5 @@ export function montaRelatorio({ lista, agenda, uid, analista, outras, inicio, f
     '</td></tr></table>',
   ].join('');
 
-  return { assunto, texto, html, total: meus.length, semRegistro };
+  return { assunto, texto, html, total: meus.length, semRegistro, ocorrencias: meus };
 }

@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { ClipboardCopy, Download, FileText, Headset, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ClipboardCopy, Download, Eye, FileText, Headset, Trash2 } from 'lucide-react';
 import { lerChamados } from '../chamados/chamadosDados';
 import SeletorMultiplo from '../chamados/observacoes/SeletorMultiplo';
 import type { Chamado } from '../chamados/parse';
 import { excluiAtendimento, gravaAtendimento, lerEscala, observaAgenda, observaAtendimentos } from './dados';
 import type { Atualizacao } from './modelo';
+import Foto from './Foto';
+import { useFotos } from './fotos';
+import RelatorioVisual from './RelatorioVisual';
 import { leDocumentos, montaRelatorio, novoChamado, novoPr, periodoPadrao, textoDosDocumentos, validaAtendimento, type Atendimento } from './relatorio';
 
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
@@ -27,6 +30,9 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [visualizando, setVisualizando] = useState(false);
+  const fotos = useFotos([uid, ...lista.map((a) => a.uid)]);
+  const fecha = useCallback(() => setVisualizando(false), []);
 
   useEffect(() => observaAtendimentos(setLista, () => setErro('Não foi possível ler os atendimentos.')), []);
   useEffect(() => observaAgenda(setAgenda, () => undefined), []);
@@ -149,7 +155,8 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
         <ul className="space-y-2" aria-label="Atendimentos registrados">
           {lista.map((a) => (
             <li key={a.id} className="rel-box-flat flex flex-wrap items-start justify-between gap-2">
-              <div>
+              <Foto src={fotos[a.uid]} nome={a.analista} />
+              <div className="min-w-0 flex-1">
                 <strong>{dia(a.data)} · {a.cliente}</strong>
                 <div className="rel-desc">{a.analista} · {a.agendada ? 'agendado' : 'não agendado'}{a.chamados.length ? ` · chamados ${a.chamados.join(', ')}` : ''}{a.prs.length ? ` · ${a.prs.join(', ')}` : ''}</div>
                 <p className="rel-value">{a.motivo}</p>
@@ -174,7 +181,8 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
         <p className="rel-desc">Assunto do e-mail: <strong>{relatorio.assunto}</strong> · {relatorio.total} ocorrência(s) sua(s) no período.</p>
         {relatorio.semRegistro.length > 0 && <p className="rel-notice rel-notice-alert">Agendadas sem atendimento registrado: {relatorio.semRegistro.join('; ')}.</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => void copiar()}><ClipboardCopy size={13} /> Copiar relatório</button>
+          <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => setVisualizando(true)}><Eye size={13} /> Visualizar relatório</button>
+          <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => void copiar()}><ClipboardCopy size={13} /> Copiar relatório</button>
           <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={baixar}><Download size={13} /> Baixar (Word)</button>
         </div>
         {aviso && <p className="rel-notice rel-notice-ok">{aviso}</p>}
@@ -183,6 +191,8 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
           <pre className="rel-box-flat whitespace-pre-wrap break-words text-sm">{relatorio.texto}</pre>
         </details>
       </section>
+
+      {visualizando && <RelatorioVisual analista={analista} assunto={relatorio.assunto} inicio={periodo.inicio} fim={periodo.fim} outras={outras} ocorrencias={relatorio.ocorrencias} fotos={fotos} onBaixarWord={baixar} onFechar={fecha} />}
     </>
   );
 }

@@ -5,6 +5,7 @@ import Atendimentos from './Atendimentos';
 const mockGrava = jest.fn().mockResolvedValue(undefined);
 const mockExclui = jest.fn().mockResolvedValue(undefined);
 let mockLista: unknown[] = [];
+jest.mock('./fotos', () => ({ useFotos: () => ({ u1: 'https://exemplo.com/ana.png' }) }));
 jest.mock('../chamados/chamadosDados', () => ({ lerChamados: jest.fn().mockResolvedValue([]) }));
 jest.mock('./dados', () => ({
   lerEscala: jest.fn().mockResolvedValue({ plantoes: [], atualizadaEm: '', aviso: '' }),
@@ -41,5 +42,13 @@ describe('atendimentos na tela', () => {
     fireEvent.click(botao);
     await waitFor(() => expect(mockExclui).toHaveBeenCalledWith('z'));
     confirma.mockRestore();
+  });
+
+  it('mostra a foto do analista e abre o relatório visual', () => {
+    mockLista = [{ id: 'z', uid: 'u1', analista: 'Ana Silva', tipo: 'acionamento', data: '2026-12-15', cliente: 'Cliente Z', motivo: 'Erro', solucao: 'Ajuste', revisaoOrigem: '', revisaoDestino: '', agendada: false, chamados: [], prs: [], documentos: [], pendencia: '', atualizacaoId: '' }];
+    render(<Atendimentos uid="u1" analista="Ana Silva" hoje="2026-12-15" />);
+    expect(screen.getByRole('img', { name: 'Ana Silva' }).getAttribute('src')).toBe('https://exemplo.com/ana.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Visualizar relatório' }));
+    expect(screen.getByRole('dialog', { name: 'Relatório do plantão' })).toBeTruthy();
   });
 });
