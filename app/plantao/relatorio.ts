@@ -1,4 +1,5 @@
 import { urlSegura } from '../escritorio/url';
+import type { Anexo } from './mensagem';
 import { mesmaPessoa, type Atualizacao, type Plantao } from './modelo';
 
 export interface Documento {
@@ -113,9 +114,10 @@ export interface PedidoRelatorio {
   outras: string;
   inicio: string;
   fim: string;
+  imagens?: Record<string, Anexo[]>;
 }
 
-export function montaRelatorio({ lista, agenda, uid, analista, outras, inicio, fim }: PedidoRelatorio) {
+export function montaRelatorio({ lista, agenda, uid, analista, outras, inicio, fim, imagens = {} }: PedidoRelatorio) {
   const noPeriodo = (d: string) => d.slice(0, 10) >= inicio && d.slice(0, 10) <= fim;
   const meus = lista.filter((a) => a.uid === uid && noPeriodo(a.data)).sort((a, b) => a.data.localeCompare(b.data));
   const semRegistro = agenda
@@ -141,7 +143,7 @@ export function montaRelatorio({ lista, agenda, uid, analista, outras, inicio, f
     '<br>',
     `<table style="${tabela}"><tr><th style="${celula}">Descrição das ocorrências</th></tr><tr><td style="${celula}">`,
     meus.length
-      ? meus.map((a) => `<p><b>Data:</b> ${dia(a.data)} &nbsp; <b>Cliente:</b> ${escapa(a.cliente)}</p><ul>${campos(a).map(([r, v]) => `<li>${comLinks(rotulado(r, v))}</li>`).join('')}</ul>`).join('')
+      ? meus.map((a) => `<p><b>Data:</b> ${dia(a.data)} &nbsp; <b>Cliente:</b> ${escapa(a.cliente)}</p><ul>${campos(a).map(([r, v]) => `<li>${comLinks(rotulado(r, v))}</li>`).join('')}</ul>${(imagens[a.id] ?? []).map((i) => `<p>${escapa(i.nome)}<br><img src="${i.url}" alt="${escapa(i.nome)}" width="600"></p>`).join('')}`).join('')
       : '<p>Sem ocorrências no período.</p>',
     '</td></tr></table>',
   ].join('');

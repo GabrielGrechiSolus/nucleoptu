@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardCopy, Download, Eye, FileText, Headset, Trash2 } from 'lucide-react';
+import { ClipboardCopy, Download, Eye, FileText, Headset, ImagePlus, Mail, Trash2, X } from 'lucide-react';
 import { lerChamados } from '../chamados/chamadosDados';
 import SeletorMultiplo from '../chamados/observacoes/SeletorMultiplo';
 import type { Chamado } from '../chamados/parse';
@@ -9,6 +9,7 @@ import { excluiAtendimento, gravaAtendimento, lerEscala, observaAgenda, observaA
 import type { Atualizacao } from './modelo';
 import Foto from './Foto';
 import { useFotos } from './fotos';
+import { leImagem, montaEml, montaWord, salvaArquivo, type Anexo } from './mensagem';
 import RelatorioVisual from './RelatorioVisual';
 import { leDocumentos, montaRelatorio, novoChamado, novoPr, periodoPadrao, textoDosDocumentos, validaAtendimento, type Atendimento } from './relatorio';
 
@@ -33,6 +34,16 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
   const [visualizando, setVisualizando] = useState(false);
   const fotos = useFotos([uid, ...lista.map((a) => a.uid)]);
   const fecha = useCallback(() => setVisualizando(false), []);
+  const [imagens, setImagens] = useState<Record<string, Anexo[]>>({});
+
+  const anexa = async (id: string, arquivos: File[]) => {
+    try {
+      const novas = await Promise.all(arquivos.filter((f) => f.type.startsWith('image/')).map(leImagem));
+      setImagens((m) => ({ ...m, [id]: [...(m[id] ?? []), ...novas] }));
+    } catch {
+      setErro('Não foi possível ler a imagem.');
+    }
+  };
 
   useEffect(() => observaAtendimentos(setLista, () => setErro('Não foi possível ler os atendimentos.')), []);
   useEffect(() => observaAgenda(setAgenda, () => undefined), []);
@@ -45,7 +56,7 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
   const prs = useMemo(() => [...new Set(contextos.flatMap((c) => c.prs.filter((p) => p.repo).map((p) => `${p.repo}#${p.numero}`)))], [contextos]);
   const clienteDe = (n: string) => contextos.find((c) => c.numero.replace(/\D/g, '') === n)?.cliente;
 
-  const relatorio = montaRelatorio({ lista, agenda, uid, analista, outras, ...periodo });
+  const relatorio = montaRelatorio({ lista, agenda, uid, analista, outras, imagens, ...periodo });
 
   const muda = (parte: Partial<Rascunho>) => setRascunho((r) => ({ ...r, ...parte }));
   const campo = (chave: 'data' | 'cliente' | 'motivo' | 'solucao' | 'revisaoOrigem' | 'revisaoDestino' | 'documentos' | 'pendencia') => ({ value: rascunho[chave], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => muda({ [chave]: e.target.value }) });
@@ -108,15 +119,16 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
     }
   };
 
+  const nomeArquivo = relatorio.assunto.replace(/\//g, '-');
+
   const baixar = () => {
-    const url = URL.createObjectURL(new Blob([`﻿<html><head><meta charset="utf-8"></head><body>${relatorio.html}</body></html>`], { type: 'application/msword' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${relatorio.assunto.replace(/\//g, '-')}.doc`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    const conteudo = Object.values(imagens).some((l) => l.length) ? montaWord(relatorio.html) : `\uFEFF<html><head><meta charset="utf-8"></head><body>${relatorio.html}</body></html>`;
+    salvaArquivo(`${nomeArquivo}.doc`, conteudo, 'application/msword');
+  };
+
+  const email = () => {
+    salvaArquivo(`${nomeArquivo}.eml`, montaEml(relatorio.assunto, relatorio.html), 'message/rfc822');
+    setAviso('Rascunho baixado. Abra o arquivo no Outlook, informe o destinatário e envie.');
   };
 
   return (
@@ -160,6 +172,19 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
                 <strong>{dia(a.data)} · {a.cliente}</strong>
                 <div className="rel-desc">{a.analista} · {a.agendada ? 'agendado' : 'não agendado'}{a.chamados.length ? ` · chamados ${a.chamados.join(', ')}` : ''}{a.prs.length ? ` · ${a.prs.join(', ')}` : ''}</div>
                 <p className="rel-value">{a.motivo}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {(imagens[a.id] ?? []).map((i, n) => (
+                    <span key={n} className="relative inline-block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={i.url} alt={i.nome} title={i.nome} className="h-14 w-20 rounded border object-cover" />
+                      <button type="button" className="absolute -right-2 -top-2 rounded-full border bg-[var(--rel-surface)] p-0.5" aria-label={`Remover imagem ${i.nome}`} onClick={() => setImagens((m) => ({ ...m, [a.id]: m[a.id].filter((_, k) => k !== n) }))}><X size={11} /></button>
+                    </span>
+                  ))}
+                  <label className="rel-btn rel-btn-ghost rel-btn-sm cursor-pointer">
+                    <ImagePlus size={14} /> Anexar imagens
+                    <input type="file" accept="image/*" multiple className="sr-only" aria-label={`Anexar imagens de ${a.cliente}`} onChange={(e) => { void anexa(a.id, Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+                  </label>
+                </div>
               </div>
               <div className="flex gap-1">
                 <button type="button" className="rel-btn rel-btn-ghost rel-btn-sm" onClick={() => editar(a)}>Editar</button>
@@ -184,7 +209,9 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
           <button type="button" className="rel-btn rel-btn-primary rel-btn-sm" onClick={() => setVisualizando(true)}><Eye size={13} /> Visualizar relatório</button>
           <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={() => void copiar()}><ClipboardCopy size={13} /> Copiar relatório</button>
           <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={baixar}><Download size={13} /> Baixar (Word)</button>
+          <button type="button" className="rel-btn rel-btn-outline rel-btn-sm" onClick={email}><Mail size={13} /> Enviar por e-mail</button>
         </div>
+        <p className="rel-desc">Imagens anexadas ficam só nesta página e somem ao atualizar.</p>
         {aviso && <p className="rel-notice rel-notice-ok">{aviso}</p>}
         <details>
           <summary className="rel-label cursor-pointer">Ver o texto</summary>
@@ -192,7 +219,7 @@ export default function Atendimentos({ uid, analista, hoje }: { uid: string; ana
         </details>
       </section>
 
-      {visualizando && <RelatorioVisual analista={analista} assunto={relatorio.assunto} inicio={periodo.inicio} fim={periodo.fim} outras={outras} ocorrencias={relatorio.ocorrencias} fotos={fotos} onBaixarWord={baixar} onFechar={fecha} />}
+      {visualizando && <RelatorioVisual analista={analista} assunto={relatorio.assunto} inicio={periodo.inicio} fim={periodo.fim} outras={outras} ocorrencias={relatorio.ocorrencias} fotos={fotos} imagens={imagens} onEmail={email} onBaixarWord={baixar} onFechar={fecha} />}
     </>
   );
 }

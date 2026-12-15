@@ -2,8 +2,9 @@
 
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Printer, X } from 'lucide-react';
+import { Download, Mail, Printer, X } from 'lucide-react';
 import Foto from './Foto';
+import type { Anexo } from './mensagem';
 import { blocosDeTexto, linkDoPr, type Atendimento } from './relatorio';
 
 const dia = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
@@ -41,6 +42,9 @@ const ESTILO = `
 .rv-secao ul{margin:2px 0 6px;padding-left:18px;list-style:disc}
 .rv-secao li{margin:2px 0;overflow-wrap:anywhere;break-inside:avoid}
 .rv-secao a{color:#0063b1;text-decoration:underline}
+.rv-secao figure{margin:8px 0 14px;break-inside:avoid}
+.rv-secao figure img{display:block;max-width:100%;max-height:200mm;border:1px solid #e2e8f0;border-radius:8px}
+.rv-secao figcaption{font-size:11.5px;color:#64748b;margin-top:3px}
 .rv-pendencia{margin:12px 18px 16px;border:1px solid #f3d38a;background:#fff8e6;border-radius:8px;padding:10px 14px;break-inside:avoid}
 .rv-pendencia b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:#8a5a00}
 @media (max-width:640px){.rv-resumo{grid-template-columns:repeat(2,1fr)}.rv-capa,.rv-corpo{padding-left:16px;padding-right:16px}}
@@ -72,11 +76,13 @@ interface Props {
   outras: string;
   ocorrencias: Atendimento[];
   fotos: Record<string, string>;
+  imagens?: Record<string, Anexo[]>;
+  onEmail: () => void;
   onBaixarWord: () => void;
   onFechar: () => void;
 }
 
-export default function RelatorioVisual({ analista, assunto, inicio, fim, outras, ocorrencias, fotos, onBaixarWord, onFechar }: Props) {
+export default function RelatorioVisual({ analista, assunto, inicio, fim, outras, ocorrencias, fotos, imagens = {}, onEmail, onBaixarWord, onFechar }: Props) {
   useEffect(() => {
     const anterior = document.title;
     document.title = assunto.replace(/\//g, '-');
@@ -102,6 +108,7 @@ export default function RelatorioVisual({ analista, assunto, inicio, fim, outras
       <div className="rv-barra">
         <button type="button" className="rv-botao rv-principal" onClick={() => window.print()}><Printer size={14} /> Baixar PDF</button>
         <button type="button" className="rv-botao" onClick={onBaixarWord}><Download size={14} /> Word</button>
+        <button type="button" className="rv-botao" onClick={onEmail}><Mail size={14} /> E-mail</button>
         <button type="button" className="rv-botao" onClick={onFechar}><X size={14} /> Fechar</button>
       </div>
       <article className="rv-folha">
@@ -161,6 +168,18 @@ export default function RelatorioVisual({ analista, assunto, inicio, fim, outras
                   <>
                     <h3>Documentos</h3>
                     <ul>{a.documentos.map((d) => <li key={d.url}><a href={d.url} target="_blank" rel="noreferrer">{d.descricao}</a></li>)}</ul>
+                  </>
+                )}
+                {(imagens[a.id]?.length ?? 0) > 0 && (
+                  <>
+                    <h3>Imagens</h3>
+                    {imagens[a.id].map((i, n) => (
+                      <figure key={n}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={i.url} alt={i.nome} />
+                        <figcaption>{i.nome}</figcaption>
+                      </figure>
+                    ))}
                   </>
                 )}
               </div>

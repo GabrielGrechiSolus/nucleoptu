@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import Atendimentos from './Atendimentos';
 
 const mockGrava = jest.fn().mockResolvedValue(undefined);
@@ -51,4 +51,32 @@ describe('atendimentos na tela', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Visualizar relatório' }));
     expect(screen.getByRole('dialog', { name: 'Relatório do plantão' })).toBeTruthy();
   });
+
+  it('anexa imagem só na memória, leva ao relatório, baixa o e-mail e permite remover', async () => {
+    mockGrava.mockClear();
+    mockLista = [{ id: 'z', uid: 'u1', analista: 'Ana Silva', tipo: 'acionamento', data: '2026-12-15', cliente: 'Cliente Z', motivo: 'Erro', solucao: 'Ajuste', revisaoOrigem: '', revisaoDestino: '', agendada: false, chamados: [], prs: [], documentos: [], pendencia: '', atualizacaoId: '' }];
+    const cria = jest.fn().mockReturnValue('blob:x');
+    URL.createObjectURL = cria;
+    URL.revokeObjectURL = jest.fn();
+    const clica = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    render(<Atendimentos uid="u1" analista="Ana Silva" hoje="2026-12-15" />);
+
+    fireEvent.change(screen.getByLabelText('Anexar imagens de Cliente Z'), { target: { files: [new File(['ABC'], 'erro.png', { type: 'image/png' }), new File(['x'], 'nota.txt', { type: 'text/plain' })] } });
+    await waitFor(() => expect(screen.getByRole('img', { name: 'erro.png' })).toBeTruthy());
+    expect(screen.queryByRole('img', { name: 'nota.txt' })).toBeNull();
+    expect(mockGrava).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Visualizar relatório' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Relatório do plantão' });
+    expect(within(dialogo).getByRole('img', { name: 'erro.png' }).getAttribute('src')).toBe('data:image/png;base64,QUJD');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'E-mail' }));
+    expect(cria.mock.calls[0][0].type).toBe('message/rfc822');
+    expect((clica.mock.contexts[0] as HTMLAnchorElement).download).toBe('Plantão - 14-12-2026 a 21-12-2026.eml');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Fechar' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remover imagem erro.png' }));
+    expect(screen.queryByRole('img', { name: 'erro.png' })).toBeNull();
+    clica.mockRestore();
+  });
 });
+

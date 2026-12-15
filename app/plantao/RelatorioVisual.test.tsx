@@ -7,7 +7,7 @@ const base: Atendimento = { id: '1', uid: 'u1', analista: 'Ana Silva', tipo: 'up
 
 const abre = (parte: Partial<React.ComponentProps<typeof RelatorioVisual>> = {}) => {
   const fechar = jest.fn();
-  render(<RelatorioVisual analista="Ana Silva" assunto="Plantão - 14/12/2026 a 21/12/2026" inicio="2026-12-14" fim="2026-12-21" outras="Sem VPN" ocorrencias={[base]} fotos={{ u1: 'https://exemplo.com/ana.png' }} onBaixarWord={jest.fn()} onFechar={fechar} {...parte} />);
+  render(<RelatorioVisual analista="Ana Silva" assunto="Plantão - 14/12/2026 a 21/12/2026" inicio="2026-12-14" fim="2026-12-21" outras="Sem VPN" ocorrencias={[base]} fotos={{ u1: 'https://exemplo.com/ana.png' }} onBaixarWord={jest.fn()} onEmail={jest.fn()} onFechar={fechar} {...parte} />);
   return { fechar, dialogo: screen.getByRole('dialog', { name: 'Relatório do plantão' }) };
 };
 
