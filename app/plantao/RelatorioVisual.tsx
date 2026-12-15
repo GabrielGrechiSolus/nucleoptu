@@ -15,7 +15,7 @@ const ESTILO = `
 .rv-botao.rv-principal{background:#00518C;border-color:#00518C;color:#fff}
 .rv-folha{max-width:900px;margin:0 auto;background:#fff;color:#1f2937;border-radius:14px;overflow:hidden;font-size:13.5px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rv-capa{background:linear-gradient(135deg,#003a66,#0072c6);color:#fff;padding:26px 32px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px}
-.rv-capa h1{margin:8px 0 2px;font-size:22px;font-weight:800;line-height:1.25}
+.rv-fundo .rv-capa h1{margin:8px 0 2px;font-size:22px;font-weight:800;line-height:1.25;color:#fff!important}
 .rv-logo{background:#fff;border-radius:8px;padding:5px 10px;height:34px}
 .rv-analista{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:8px 20px 8px 8px}
 .rv-analista small{display:block;opacity:.8;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
