@@ -43,14 +43,19 @@ function Bugs({ bugfix, bugOrigem }: BugsRelatus) {
 export default function RelatusResumo({ dados }: { dados: AtendimentoRelatus & BugsRelatus }) {
   return (
     <div className="space-y-3">
+      <div className="rel-topo">
+        <div className="rel-topo-caixa"><span className="rel-label">Chamado</span><span className="rel-mono rel-strong">{dados.numero}</span></div>
+        <div className="rel-topo-caixa"><span className="rel-label">Aberto em</span><span className="rel-strong">{dados.dataAbertura ? formataData(dados.dataAbertura) : '—'}</span></div>
+        <div className="rel-topo-caixa"><span className="rel-label">Finalizado em</span><span className="rel-strong">{dados.dataConclusao ? formataData(dados.dataConclusao) : '—'}</span></div>
+        <div className="rel-topo-caixa rel-topo-larga"><span className="rel-label">Título</span><span className="rel-strong break-words">{dados.titulo ?? '-'}</span></div>
+        <div className="rel-topo-caixa rel-topo-larga"><span className="rel-label">Cliente</span><span className="rel-strong break-words">{dados.cliente ?? '-'}</span></div>
+      </div>
       <div className="rel-destaque">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rel-mono rel-strong">{dados.numero}</span>
           {dados.status && <span className={classeDaEtiqueta(corDoStatus(dados.status))}>{dados.status}</span>}
           {dados.situacao && dados.situacao !== dados.status && <span className={classeDaEtiqueta(corDoStatus(dados.situacao))}>{dados.situacao}</span>}
           {dados.prioridade && <span className={classeDaEtiqueta(corDaPrioridade(dados.prioridade))}>Prioridade: {dados.prioridade}</span>}
         </div>
-        <p className="rel-strong mt-1 break-words">{dados.titulo ?? '-'}</p>
       </div>
       <div className="rel-grid rel-grid-2">
         <Campos dados={dados} prazos={false} />
