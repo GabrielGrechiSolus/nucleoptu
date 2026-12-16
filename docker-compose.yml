@@ -1,0 +1,20 @@
+services:
+  nucleoptu:
+    build:
+      context: .
+      secrets:
+        - env
+    image: nucleoptu:latest
+    container_name: nucleoptu
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    env_file: .env.local
+    environment:
+      FIREBASE_SERVICE_ACCOUNT_PATH: /run/secrets/firebase.json
+    volumes:
+      - ./nucleoptu-firebase-adminsdk-fbsvc-0e1fd4727a.json:/run/secrets/firebase.json:ro
+
+secrets:
+  env:
+    file: .env.local

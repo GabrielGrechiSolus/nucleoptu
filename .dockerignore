@@ -53,3 +53,8 @@ Thumbs.db
 tmp_*
 build_output*.txt
 tsc_build*.log
+
+# Secrets
+.env*
+*firebase-adminsdk*.json
+.claude
