@@ -4,12 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../AuthContext';
 import { podeVerCronograma, podeVerRelatus } from '../chamados/relatusAcesso';
 import Header from './Header';
+import Navbar from './Navbar';
 import { auth, db } from '../../firebase';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 
-import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Search, Star, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Search, Star, X } from 'lucide-react';
 import { usePessoa } from './usePessoa';
 import { podeUsarProcessos } from '../processos/acesso';
 import { useAdmin } from '../admin/useAdmin';
@@ -187,7 +188,7 @@ const Sidebar: React.FC = () => {
   const contadorDe = (href: string) => (href === '/notice-board' ? unreadNotices : href === '/fila' ? pendFila : 0);
   const alterna = (id: string, aberto: boolean) => setAbertos((a) => ({ ...a, [id]: aberto }));
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const isCollapsed = false as boolean;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -227,23 +228,6 @@ const Sidebar: React.FC = () => {
   useEffect(() => {
     setIsMobileOpen(false);
   }, [pathname]);
-
-  // Keyboard shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
-        e.preventDefault();
-        setIsCollapsed((prev) => !prev);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        document.getElementById('sidebar-search')?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   // ===== Handlers =====
   const handleLogout = async () => {
@@ -320,16 +304,6 @@ const Sidebar: React.FC = () => {
           <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
           {!isCollapsed && <span className="text-sm font-medium">Sair</span>}
         </button>
-
-        {/* Shortcut Hint */}
-        {!isCollapsed && (
-          <div className="pt-1">
-            <div className="flex items-center justify-between px-3 text-[10px] text-zinc-600">
-              <span>Recolher menu</span>
-              <ShortcutKey keys={['⌘', 'B']} />
-            </div>
-          </div>
-        )}
       </div>
     </>
   );
@@ -450,32 +424,7 @@ const Sidebar: React.FC = () => {
         />
       )}
 
-      {/* ===== Desktop Sidebar ===== */}
-      <aside
-        style={{ borderTop: '6px solid', borderImage: 'linear-gradient(90deg, #0053BC 0%, #00234F 100%) 1' }}
-        className={`
-          hidden lg:flex flex-col h-full sticky top-0 shrink-0
-          bg-white border-r border-[#ebebf0] shadow-md
-          transition-all duration-300 ease-in-out
-          ${isCollapsed ? 'w-[72px]' : 'w-72'}
-          relative z-30
-        `}
-      >
-        {/* Collapse Toggle */}
-        <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="absolute -right-3 top-6 z-20 p-1.5 bg-zinc-800/90 backdrop-blur-sm rounded-full border border-zinc-700/50 hover:border-sky-500/50 transition-all duration-200 shadow-lg hover:scale-110 group"
-          aria-label={isCollapsed ? 'Expandir' : 'Recolher'}
-        >
-          {isCollapsed ? (
-            <ChevronRight size={14} className="text-zinc-400 group-hover:text-sky-400 transition-colors" />
-          ) : (
-            <ChevronLeft size={14} className="text-zinc-400 group-hover:text-sky-400 transition-colors" />
-          )}
-        </button>
-
-        {sidebarContent}
-      </aside>
+      <Navbar menu={menu} pathname={pathname} contadorDe={contadorDe} favoritos={favoritos.map((item) => item.href)} alternarFavorito={alternarFavorito} onSair={handleLogout} />
 
       {/* ===== Mobile Drawer ===== */}
       <div
