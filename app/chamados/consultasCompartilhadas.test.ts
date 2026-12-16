@@ -5,6 +5,7 @@ import { lerRegistrosBm } from './bmSync';
 import { lerQuadroBm } from './bmQuadroSync';
 import { invalidaChamados, lerChamados } from './chamadosDados';
 import { limpaDadosSalvos } from './dadosSalvos';
+import { gravaLocais, limpaLocaisDaMemoria } from './consultasLocais';
 
 const mockLeituras: string[] = [];
 
@@ -32,6 +33,7 @@ let secaoAtual = 2;
 describe('consultas de chamado compartilhadas entre telas', () => {
   beforeEach(() => {
     limpaDadosSalvos();
+    limpaLocaisDaMemoria();
     mockLeituras.length = 0;
     acoes = [];
     secaoAtual = 2;
@@ -54,6 +56,11 @@ describe('consultas de chamado compartilhadas entre telas', () => {
     invalidaChamados();
     await lerChamados();
     expect(mockLeituras.filter((c) => c === 'chamados')).toHaveLength(4);
+  });
+
+  it('o que foi consultado fica só no navegador e vale sobre o que está no banco', async () => {
+    await gravaLocais('chamados_bm', { '568361': { chamado: '568361', cardId: 2, sincronizadoEm: '2026-12-16T10:00:00Z' } });
+    expect((await lerRegistrosBm(true))['568361'].cardId).toBe(2);
   });
 
   it('quem altera a lista recebida não altera o que está salvo', async () => {

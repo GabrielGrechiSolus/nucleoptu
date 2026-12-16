@@ -26,6 +26,10 @@ jest.mock('firebase/firestore', () => ({
     return () => undefined;
   },
 }));
+jest.mock('./chamados/consultasLocais', () => ({
+  ...jest.requireActual('./chamados/consultasLocais'),
+  gravaLocais: async (_colecao: string, novos: Record<string, unknown>) => { mockGravados.push(...Object.values(novos)); },
+}));
 jest.mock('./chamados/bmQuadroSync', () => ({ lerQuadroBm: (...a: unknown[]) => mockLerQuadro(...(a as [])), DOC_META_QUADRO: 'bm_quadro_meta' }));
 
 const dados: DadosGit = {

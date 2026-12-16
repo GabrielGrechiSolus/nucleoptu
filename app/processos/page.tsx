@@ -362,7 +362,7 @@ function ProcessosPage() {
           <tbody>
             {carregando && <tr><td colSpan={5} className="rel-empty">Carregando...</td></tr>}
             {!carregando && !linhas.length && (
-              <tr><td colSpan={5} className="rel-empty">{meus.length ? "Nenhum chamado com esses filtros." : "Nenhum chamado seu com cartão do BM sincronizado; a atualização automática será feita quando alguém com acesso estiver conectado."}</td></tr>
+              <tr><td colSpan={5} className="rel-empty">{meus.length ? "Nenhum chamado com esses filtros." : "Nenhum chamado seu com cartão do BM sincronizado; faça a consulta do BM na aba Consultas de Chamados."}</td></tr>
             )}
             {linhas.map((c) => (
               <tr key={c.id} onClick={() => urlChamado.abrir(soDigitos(c.numero))} className="rel-row">

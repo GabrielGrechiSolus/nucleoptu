@@ -1,11 +1,12 @@
 'use client';
 
-import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '../../firebase';
 import { cabecalhoBm } from './bmChave';
 import { VALIDADE_LISTA_MS } from './chamadosDados';
 import { criaConsultaSalva } from './dadosSalvos';
 import { listaIncremental } from './listaIncremental';
+import { gravaLocais, juntaMaisNovos, lerLocais } from './consultasLocais';
 import type { BmCartao, BmResumoLista } from './bm';
 import { bmJaImportadoEConcluido, COLECAO_BM, montaRegistro, precisaAtualizar, semIndefinidos, soDigitos, type RegistroBm } from './bmRegistro';
 import type { Chamado } from './parse';
@@ -38,7 +39,8 @@ async function carregaRegistrosBm(): Promise<Record<string, RegistroBm>> {
     leTudo: async () => registrosDe((await getDocs(collection(db, COLECAO_BM))).docs),
     leDesde: async (marca) => registrosDe((await getDocs(query(collection(db, COLECAO_BM), where('sincronizadoEm', '>', new Date(marca).toISOString())))).docs),
   });
-  return Object.fromEntries(lista.map((r) => [r.chamado, r]));
+  const juntos = juntaMaisNovos(lista, await lerLocais<RegistroBm>(COLECAO_BM), (r) => r.chamado, (r) => Date.parse(r.sincronizadoEm ?? ''));
+  return Object.fromEntries(juntos.map((r) => [r.chamado, r]));
 }
 
 export interface ResultadoSync {
@@ -51,7 +53,7 @@ export interface ResultadoSync {
   aviso: string;
 }
 
-// Lê no BM só o que mudou e grava no banco (chamados_bm). Primeiro uma consulta em lote (barata) para saber a data de atualização
+// Lê no BM só o que mudou e guarda só neste navegador. Primeiro uma consulta em lote (barata) para saber a data de atualização
 // de cada cartão; o detalhe (campos, comentários, subtarefas) só é lido dos cartões que mudaram ou que ainda não foram gravados.
 export async function sincronizaBm(opc: {
   chamados: Chamado[];
@@ -98,7 +100,7 @@ export async function sincronizaBm(opc: {
         let cartao: BmCartao | null = null;
         if (resumo) cartao = (await post<{ cartao: BmCartao }>('/api/bm/cartao', { cardId: resumo.cardId, chamado: n, temPr: c.temPr, temEvidencia: c.temEvidencia, fresco: true })).cartao;
         const reg = montaRegistro(n, resumo, cartao, opc.por, agora.toISOString());
-        await setDoc(doc(db, COLECAO_BM, n), semIndefinidos(reg));
+        await gravaLocais(COLECAO_BM, { [n]: semIndefinidos(reg) });
         invalidaRegistrosBm();
         registros[n] = reg;
         if (resumo) res.atualizados++;

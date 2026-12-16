@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { gravaLocais } from './consultasLocais';
 import { invalidaChamados, lerChamados } from './chamadosDados';
 import { contextoMudou } from './contextoMudou';
 import { criaConsultaSalva } from './dadosSalvos';
@@ -134,10 +134,9 @@ export async function geraContextosDoGit(dados: DadosGit, onStatus: (texto: stri
   }
   const itens = [...grupos].map(([numero, prs]) => montaContextoDePrs(numero, prs, dados.usuario, existentes.get(numero.replace('.', '')) ?? null, hoje, pendentes(numero, prs) ? revisoes : undefined, previsoes));
   const alterados = itens.filter((i) => contextoMudou(existentes.get(i.chamado.id), i.chamado));
-  for (let i = 0; i < alterados.length; i += 20) {
-    const lote = writeBatch(db);
-    for (const { chamado } of alterados.slice(i, i + 20)) lote.set(doc(db, 'chamados', chamado.id), { ...chamado, importadoEm: serverTimestamp(), importadoPor: por, origem: 'github' });
-    await lote.commit();
+  if (alterados.length) {
+    const importadoEm = { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 };
+    await gravaLocais('chamados', Object.fromEntries(alterados.map(({ chamado }) => [chamado.id, { ...chamado, importadoEm, importadoPor: por, origem: 'github' }])));
     invalidaChamados();
   }
   const criados = alterados.filter((i) => i.novo).length;

@@ -9,7 +9,6 @@ jest.mock('../atualizaGit', () => ({ buscaPerfilGit: jest.fn(), geraContextosDoG
 jest.mock('../bmChave', () => ({ lerChaveBm: jest.fn() }));
 jest.mock('../bmQuadroSync', () => ({ lerMetaQuadroBm: jest.fn(), lerQuadroBm: jest.fn(), sincronizaQuadroBm: jest.fn() }));
 jest.mock('../bmSync', () => ({ lerRegistrosBm: jest.fn(), sincronizaBm: jest.fn() }));
-jest.mock('../vinculoBugsGrava', () => ({ gravaVinculosDosBugs: jest.fn(async () => 1) }));
 jest.mock('./relatusLote', () => ({ consultaRelatusEmLote: jest.fn() }));
 
 const itens = [{ numero: '568.361', atualizadoEm: '10/11/2026' }, { numero: '568.942', atualizadoEm: '20/11/2026' }] as Chamado[];

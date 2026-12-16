@@ -1,6 +1,7 @@
 'use client';
 
-import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { gravaLocais, juntaMaisNovos, lerLocais } from './consultasLocais';
 import { gravaCache, leCache } from './cacheLocal';
 import { db } from '../../firebase';
 import { cabecalhoBm, gravaEuBm, lerEuBm, type EuBm } from './bmChave';
@@ -11,6 +12,7 @@ import { VALIDADE_LISTA_MS } from './chamadosDados';
 import { criaConsultaSalva } from './dadosSalvos';
 
 export const COLECAO_QUADRO = 'bm_quadro';
+export const EVENTO_QUADRO_LOCAL = 'nucleoptu-quadro-local';
 export const DOC_META_QUADRO = 'bm_quadro_meta';
 
 export interface MetaQuadro {
@@ -26,9 +28,16 @@ const quadroSalvo = criaConsultaSalva<Quadro>({ nome: 'bm-quadro', validade: () 
 
 export const invalidaQuadroBm = () => quadroSalvo.invalida();
 
-export async function lerMetaQuadroBm(): Promise<MetaQuadro | null> {
+async function lerMetaDoBanco(): Promise<MetaQuadro | null> {
   const meta = await getDoc(doc(db, DOC_META_QUADRO, 'atual'));
   return meta.exists() ? (meta.data() as MetaQuadro) : null;
+}
+
+const maisNova = (a: MetaQuadro | null, b: MetaQuadro | undefined) => (b && (!a || b.sincronizadoEm >= a.sincronizadoEm) ? b : a);
+
+export async function lerMetaQuadroBm(): Promise<MetaQuadro | null> {
+  const [doBanco, locais] = await Promise.all([lerMetaDoBanco(), lerLocais<MetaQuadro>(DOC_META_QUADRO)]);
+  return maisNova(doBanco, locais.atual);
 }
 
 export async function lerQuadroBm(atualizar = false): Promise<Quadro> {
@@ -47,7 +56,7 @@ interface QuadroGuardado {
 const cartoesDe = (docs: { data: () => unknown }[]) => docs.map((d) => d.data() as CartaoQuadro);
 
 async function carregaQuadroBm(): Promise<Quadro> {
-  const [m, salvo] = await Promise.all([lerMetaQuadroBm(), leCache<QuadroGuardado>('bm-quadro')]);
+  const [m, salvo] = await Promise.all([lerMetaDoBanco(), leCache<QuadroGuardado>('bm-quadro')]);
   const completa = !salvo || !m || Date.now() - salvo.completaEm >= RECARGA_QUADRO_MS;
   let cartoes = completa ? {} : { ...salvo.cartoes };
   if (completa || salvo.sincronizadoEm !== m.sincronizadoEm) {
@@ -57,9 +66,11 @@ async function carregaQuadroBm(): Promise<Quadro> {
     for (const c of cartoesDe((await getDocs(consulta)).docs)) cartoes[c.cardId] = c;
     await gravaCache('bm-quadro', { cartoes, sincronizadoEm: m?.sincronizadoEm ?? '', completaEm: completa ? Date.now() : salvo.completaEm });
   }
-  const ativos = m ? new Set(m.ids) : null;
-  const todos = Object.values(cartoes);
-  return { cartoes: ativos ? todos.filter((c) => ativos.has(c.cardId)) : todos, meta: m };
+  const [locais, metaLocal] = await Promise.all([lerLocais<CartaoQuadro & { gravadoEm?: string }>(COLECAO_QUADRO), lerLocais<MetaQuadro>(DOC_META_QUADRO)]);
+  const meta = maisNova(m, metaLocal.atual);
+  const ativos = meta ? new Set(meta.ids) : null;
+  const todos = juntaMaisNovos<CartaoQuadro & { gravadoEm?: string }>(Object.values(cartoes), locais, (c) => String(c.cardId), (c) => Date.parse(c.gravadoEm ?? ''));
+  return { cartoes: ativos ? todos.filter((c) => ativos.has(c.cardId)) : todos, meta };
 }
 
 export async function buscaEuBm(): Promise<EuBm | null> {
@@ -102,23 +113,15 @@ export async function sincronizaQuadroBm(por: string, atuais: CartaoQuadro[]): P
     const antigos = new Map(atuais.map((c) => [c.cardId, c]));
     const gravadoEm = new Date().toISOString();
     const alterados = novos.filter((c) => mudou(antigos.get(c.cardId), c));
-    for (let i = 0; i < alterados.length; i += 400) {
-      etapa = 'gravar os cartões no Firestore';
-      const lote = writeBatch(db);
-      const itensDoLote = alterados.slice(i, i + 400);
-      for (const c of itensDoLote) lote.set(doc(db, COLECAO_QUADRO, String(c.cardId)), semIndefinidos({ ...c, gravadoEm }));
-      await lote.commit();
-      gravados += itensDoLote.length;
-    }
-    etapa = 'gravar os metadados do quadro no Firestore';
+    etapa = 'guardar o quadro neste navegador';
+    await gravaLocais(COLECAO_QUADRO, Object.fromEntries(alterados.map((c) => [String(c.cardId), semIndefinidos({ ...c, gravadoEm })])));
+    gravados = alterados.length;
     const meta: MetaQuadro = { sincronizadoEm: gravadoEm, por, total: novos.length, ids: novos.map((c) => c.cardId) };
-    await setDoc(doc(db, DOC_META_QUADRO, 'atual'), meta);
+    await gravaLocais(DOC_META_QUADRO, { atual: meta });
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_QUADRO_LOCAL));
     return { total: novos.length, gravados: alterados.length, aviso: '' };
   } catch (e) {
     const codigo = (e as { code?: string })?.code ?? '';
-    if (codigo === 'permission-denied') {
-      return { total, gravados, aviso: `Sem permissão para ${etapa}. Confira as regras do Firestore para bm_quadro e bm_quadro_meta.` };
-    }
     return { total, gravados, aviso: `Falha ao ${etapa}${codigo ? ` (${codigo})` : ''}.` };
   } finally {
     invalidaQuadroBm();

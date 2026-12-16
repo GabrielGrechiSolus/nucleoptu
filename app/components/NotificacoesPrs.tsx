@@ -8,6 +8,7 @@ import { Bell, ExternalLink, GitMerge, GitCommit, Layers3 } from 'lucide-react';
 import { db } from '../../firebase';
 import { tokenDoLogin } from '../chamados/atualizaGit';
 import { COLECAO_BM, type RegistroBm } from '../chamados/bmRegistro';
+import { lerLocais } from '../chamados/consultasLocais';
 import { lerEuBm } from '../chamados/bmChave';
 import { montaNotificacoesBm, type NotificacaoBm, type TipoNotificacaoBm } from '../chamados/bmNotificacoes';
 import type { CartaoQuadro } from '../chamados/bmQuadro';
@@ -262,6 +263,8 @@ export default function NotificacoesPrs() {
       }
 
       const ids = [...new Set(lista.map((p) => (chamadoDoTitulo(p.titulo) ?? '').replace('.', '')).filter(Boolean))];
+      const locais = await lerLocais<RegistroBm>(COLECAO_BM);
+      for (const id of ids) if (locais[id]) cacheCartao.current.set(id, locais[id]);
       await Promise.all(
         ids
           .filter((id) => !cacheCartao.current.get(id)?.resumo)
