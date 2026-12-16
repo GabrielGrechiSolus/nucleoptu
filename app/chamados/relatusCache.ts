@@ -49,6 +49,11 @@ export function limpaRelatusSalvo(): void {
 
 export const consultaSalva = (numero: string): ConsultaSalva | null => carrega()[numero] ?? null;
 
+export async function consultasSalvas(numeros: string[]): Promise<Record<string, ConsultaSalva>> {
+  const pares = await Promise.all([...new Set(numeros.filter(Boolean))].map(async (n) => [n, await salvaNoNavegador(n)] as const));
+  return Object.fromEntries(pares.filter((p): p is readonly [string, ConsultaSalva] => Boolean(p[1])));
+}
+
 function aindaVale({ dados, salvoEm }: ConsultaSalva): boolean {
   if (dados.falhas.length) return false;
   return Boolean(dados.dataConclusao) || Date.now() - salvoEm < VALIDADE_ABERTO_MS;

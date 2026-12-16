@@ -22,6 +22,7 @@ import DetalheCartao from './DetalheCartao';
 import PainelFila from './verificacao/PainelFila';
 import ConsultasManuais from './consultas/ConsultasManuais';
 import { podeVerRelatus } from './relatusAcesso';
+import { consultasSalvas, type ConsultaSalva } from './relatusCache';
 import { useAuth } from '../AuthContext';
 import { SITUACOES_LISTA, cartoesSemContexto, linhasDosCartoes, situacaoDaLinha, type LinhaLista } from './regrasSemPr';
 import { indiceDoChamado, ondeEncontrou } from './buscaChamado';
@@ -205,9 +206,22 @@ function ChamadosPage() {
   const linhas: LinhaLista[] = useMemo(() => [...itens, ...cartoesSemPr.filter((c) => c.numero || busca.trim())], [itens, cartoesSemPr, busca]);
   const idsComContexto = useMemo(() => new Set(itens.map((c) => soDigitos(c.numero))), [itens]);
 
+  const [relatus, setRelatus] = useState<Record<string, ConsultaSalva>>({});
+
+  useEffect(() => {
+    if (!comFila) return;
+    let ativo = true;
+    void consultasSalvas(linhas.map((c) => soDigitos(c.numero))).then((salvas) => {
+      if (ativo) setRelatus(salvas);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [comFila, linhas, visao, urlChamado.valor]);
+
   const indices = useMemo(
-    () => new Map(linhas.map((c: LinhaLista) => [c.id, indiceDoChamado(c, registros[soDigitos(c.numero)], c.cartao ? [c.cartao, ...(reportsDoQuadro.get(c.cartao.numero) ?? [])] : quadroPorNumero.get(soDigitos(c.numero)), semGit)])),
-    [linhas, registros, quadroPorNumero, reportsDoQuadro, semGit],
+    () => new Map(linhas.map((c: LinhaLista) => [c.id, indiceDoChamado(c, registros[soDigitos(c.numero)], c.cartao ? [c.cartao, ...(reportsDoQuadro.get(c.cartao.numero) ?? [])] : quadroPorNumero.get(soDigitos(c.numero)), semGit, comFila ? relatus[soDigitos(c.numero)] : undefined)])),
+    [linhas, registros, quadroPorNumero, reportsDoQuadro, semGit, comFila, relatus],
   );
 
   const contagem = useMemo(

@@ -3,9 +3,11 @@ import { cartaoSemGit } from './bm';
 import type { CartaoQuadro } from './bmQuadro';
 import type { RegistroBm } from './bmRegistro';
 import type { Chamado } from './parse';
+import type { ConsultaSalva } from './relatusCache';
+import { CAMPOS_RELATUS, TIPOS_MENSAGEM } from './relatusDados';
 import { ocultaGit } from './semgit';
 
-export type Origem = 'Chamado' | 'PR e Git' | 'Documentos' | 'Businessmap';
+export type Origem = 'Chamado' | 'PR e Git' | 'Documentos' | 'Businessmap' | 'Relatus';
 
 export interface IndiceChamado {
   tudo: string;
@@ -31,7 +33,22 @@ export function textoDoBm(registro?: RegistroBm, doQuadro: CartaoQuadro[] = [], 
   ];
 }
 
-export function indiceDoChamado(c: Chamado, registro?: RegistroBm, doQuadro: CartaoQuadro[] = [], semGit = false): IndiceChamado {
+export function textoDoRelatus(consulta?: ConsultaSalva): unknown[] {
+  const d = consulta?.dados;
+  if (!d) return [];
+  const anexos = [...(d.anexos ?? []), ...Object.values(consulta.anexosMensagem ?? {}).flat()];
+  return [
+    d.titulo, d.descricao, d.anterior,
+    ...CAMPOS_RELATUS.map((campo) => d[campo.id]),
+    d.bugfix?.chamado, d.bugfix?.texto,
+    d.bugOrigem?.chamado, d.bugOrigem?.justificativa, d.bugOrigem?.texto,
+    ...(d.mensagens ?? []).flatMap((m) => [TIPOS_MENSAGEM[m.tipo], m.autor, m.titulo, m.texto]),
+    ...anexos.map((a) => a.nome),
+    ...(d.documentos ?? []).flatMap((x) => [x.nome, x.url]),
+  ];
+}
+
+export function indiceDoChamado(c: Chamado, registro?: RegistroBm, doQuadro: CartaoQuadro[] = [], semGit = false, relatus?: ConsultaSalva): IndiceChamado {
   const links = [...(c.evidencias ?? []), ...(c.planosTeste ?? [])].flatMap((l) => [l.texto, l.url]);
   const porOrigem: Record<Origem, string> = {
     Chamado: indexa([c.numero, c.id, c.cliente, c.assunto, c.resumo, c.status, c.modulo, c.caminhoTela, c.revision, c.previsaoRevision, ...(c.autores ?? [])]),
@@ -42,12 +59,13 @@ export function indiceDoChamado(c: Chamado, registro?: RegistroBm, doQuadro: Car
     ]),
     Documentos: indexa([...links, ...Object.entries(c.docs ?? {}).flat()]),
     Businessmap: indexa(textoDoBm(registro, doQuadro, semGit)),
+    Relatus: indexa(textoDoRelatus(relatus)),
   };
   return { tudo: Object.values(porOrigem).join(' \n '), porOrigem };
 }
 
 export function ondeEncontrou(indice: IndiceChamado, consulta: string): Origem[] {
   const fora = termosDaBusca(consulta).filter((t) => !contemTermo(indice.porOrigem.Chamado, t));
-  const origens = fora.map((t) => (['PR e Git', 'Businessmap', 'Documentos'] as Origem[]).find((o) => contemTermo(indice.porOrigem[o], t)));
+  const origens = fora.map((t) => (['PR e Git', 'Businessmap', 'Relatus', 'Documentos'] as Origem[]).find((o) => contemTermo(indice.porOrigem[o], t)));
   return [...new Set(origens.filter((o): o is Origem => Boolean(o)))];
 }

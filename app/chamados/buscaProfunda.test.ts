@@ -39,6 +39,22 @@ describe('busca profunda do contexto de chamados', () => {
     expect(busca('araguaina')).toBe(false);
   });
 
+  it('encontra pelo conteúdo do Relatus', () => {
+    const relatus = {
+      salvoEm: 0,
+      anexosMensagem: { m1: [{ id: '2', nome: 'guia.pdf' }] },
+      dados: {
+        numero: '568361', solicitante: 'Leonardo', descricao: 'Prestador solicitante travado', falhas: [], documentos: [],
+        anexos: [], mensagens: [{ id: 'm1', tipo: 'W', autor: 'Kassia', data: '', titulo: '', texto: 'Aguardando retorno', temAnexo: true }],
+      },
+    };
+    const indice = indiceDoChamado(chamado, registro, [doQuadro], false, relatus);
+    for (const texto of ['prestador travado', 'leonardo', 'aguardando retorno', 'kassia', 'guia.pdf']) {
+      expect(filtraChamados([chamado], { ...FILTROS_VAZIOS, busca: texto }, new Map([[chamado.id, indice]]))).toHaveLength(1);
+    }
+    expect(ondeEncontrou(indice, 'travado')).toEqual(['Relatus']);
+  });
+
   it('diz de onde veio o resultado quando não está no cabeçalho do chamado', () => {
     const indice = indiceDoChamado(chamado, registro, [doQuadro]);
     expect(ondeEncontrou(indice, 'limeira')).toEqual([]);
