@@ -7,6 +7,7 @@
  import { AuthProvider } from "./AuthContext";
 import AtualizacaoAutomatica from "./components/AtualizacaoAutomatica";
 import PersonalizacaoPresenca from "./components/PersonalizacaoPresenca";
+import Decoracao from "./tema/Decoracao";
  
  const poppins = Poppins({
   weight: ["300", "400", "500", "600", "700"],
@@ -37,6 +38,7 @@ import PersonalizacaoPresenca from "./components/PersonalizacaoPresenca";
            <AtualizacaoAutomatica />
            <PersonalizacaoPresenca />
            {children}
+           <Decoracao />
          </AuthProvider>
        </body>
      </html>
